@@ -117,6 +117,17 @@
             </p>
           </div>
 
+          <div v-if="!settings.baseBodyPhotoFile" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+            <p class="text-[11px] text-amber-200/90 leading-snug">
+              Sube tu foto base para que la Vista IA use tu rostro y complexión reales.
+            </p>
+            <label class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+              <Upload class="w-3 h-3" />
+              <span>Subir foto</span>
+              <input type="file" accept="image/*" class="hidden" @change="onBaseFileChange" />
+            </label>
+          </div>
+
           <div class="flex flex-wrap gap-2">
             <button
               type="button"
@@ -421,6 +432,8 @@ const activeViewMode = computed<'real' | 'ai' | 'lookbook'>(() => {
     if (viewMode.value === 'lookbook' && props.activeOutfit?.lookbookFile) return 'lookbook';
   }
   if (props.activeOutfit?.realPhotoFile) return 'real';
+  if (props.settings.baseBodyPhotoFile && props.activeOutfit?.aiPreviewFile) return 'ai';
+  if (props.activeOutfit?.lookbookFile) return 'lookbook';
   if (props.activeOutfit?.aiPreviewFile) return 'ai';
   return 'lookbook';
 });
