@@ -447,7 +447,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { toast } from 'vue-sonner';
 import { useAuthStore } from '~/stores/auth';
 import { useConfirmStore } from '~/stores/confirm';
@@ -722,8 +722,19 @@ const editError = ref<string | null>(null);
 const saving = ref(false);
 const deletingId = ref<number | null>(null);
 
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    void fetchMeliStatus();
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   await Promise.all([refresh(), fetchMeliStatus()]);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 
 async function refresh() {
