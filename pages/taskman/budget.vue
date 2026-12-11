@@ -235,24 +235,48 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-border/30">
               <div class="bg-background/60 p-3.5 rounded-xl border border-border/30">
                 <p class="text-[11px] text-muted-foreground">Fecha de Libertad Financiera</p>
-                <p class="text-lg font-bold font-mono text-foreground mt-0.5">{{ debtSimulationSummary.active.freedomDateLabel }}</p>
-                <p class="text-[11px] text-emerald-500 font-medium">
+                <p :class="['text-lg font-bold font-mono mt-0.5', debtSimulationSummary.active.isUnpayable ? 'text-red-500' : 'text-foreground']">
+                  {{ debtSimulationSummary.active.freedomDateLabel }}
+                </p>
+                <p v-if="debtSimulationSummary.active.isUnpayable" class="text-[11px] text-amber-500 font-medium">
+                  El pago no cubre intereses (agrega +{{ formatCurrency(debtSimulationSummary.active.minExtraToCoverInterest) }}/mes mínimo)
+                </p>
+                <p v-else class="text-[11px] text-emerald-500 font-medium">
                   En {{ debtSimulationSummary.active.months }} meses
-                  <span v-if="debtSimulationSummary.monthsSaved > 0">({{ debtSimulationSummary.monthsSaved }} meses antes vs solo mínimos)</span>
+                  <span v-if="debtSimulationSummary.baselineMinOnly.isUnpayable">(Con solo mínimos no se liquida)</span>
+                  <span v-else-if="debtSimulationSummary.monthsSaved > 0">({{ debtSimulationSummary.monthsSaved }} meses antes vs solo mínimos)</span>
                 </p>
               </div>
               <div class="bg-background/60 p-3.5 rounded-xl border border-border/30">
                 <p class="text-[11px] text-muted-foreground">Intereses Totales Estimados</p>
-                <p class="text-lg font-bold font-mono text-amber-500 mt-0.5">{{ formatCurrency(debtSimulationSummary.active.totalInterest) }}</p>
+                <p class="text-lg font-bold font-mono text-amber-500 mt-0.5">
+                  {{ debtSimulationSummary.active.isUnpayable ? 'Creciente (∞)' : formatCurrency(debtSimulationSummary.active.totalInterest) }}
+                </p>
                 <p class="text-[11px] text-muted-foreground">
                   Pago mensual total: {{ formatCurrency(debtSimulationSummary.totalMonthlyBudget) }}
                 </p>
               </div>
               <div class="bg-background/60 p-3.5 rounded-xl border border-border/30">
                 <p class="text-[11px] text-muted-foreground">Ahorro en Intereses</p>
-                <p class="text-lg font-bold font-mono text-emerald-500 mt-0.5">{{ formatCurrency(debtSimulationSummary.interestSavedVsMinimum) }}</p>
-                <p class="text-[11px] text-muted-foreground">
-                  Avalancha ahorra {{ formatCurrency(Math.max(0, debtSimulationSummary.snowball.totalInterest - debtSimulationSummary.avalanche.totalInterest)) }} vs Bola de Nieve
+                <p v-if="debtSimulationSummary.active.isUnpayable" class="text-lg font-bold font-mono text-muted-foreground mt-0.5">—</p>
+                <p v-else-if="debtSimulationSummary.baselineMinOnly.isUnpayable" class="text-lg font-bold font-mono text-emerald-500 mt-0.5">Evita deuda infinita</p>
+                <p v-else class="text-lg font-bold font-mono text-emerald-500 mt-0.5">{{ formatCurrency(debtSimulationSummary.interestSavedVsMinimum) }}</p>
+                <p v-if="debtSimulationSummary.active.isUnpayable" class="text-[11px] text-muted-foreground">
+                  Sube el abono extra para cubrir los intereses
+                </p>
+                <p v-else-if="!debtSimulationSummary.snowball.isUnpayable && !debtSimulationSummary.avalanche.isUnpayable" class="text-[11px] text-muted-foreground">
+                  <span v-if="debtSimulationSummary.snowball.totalInterest >= debtSimulationSummary.avalanche.totalInterest">
+                    Avalancha ahorra {{ formatCurrency(debtSimulationSummary.snowball.totalInterest - debtSimulationSummary.avalanche.totalInterest) }} vs Bola de Nieve
+                  </span>
+                  <span v-else>
+                    Bola de Nieve ahorra {{ formatCurrency(debtSimulationSummary.avalanche.totalInterest - debtSimulationSummary.snowball.totalInterest) }} vs Avalancha
+                  </span>
+                </p>
+                <p v-else-if="debtSimulationSummary.snowball.isUnpayable && !debtSimulationSummary.avalanche.isUnpayable" class="text-[11px] text-muted-foreground">
+                  Avalancha sí liquida la deuda; Bola de Nieve no cubre intereses
+                </p>
+                <p v-else-if="!debtSimulationSummary.snowball.isUnpayable && debtSimulationSummary.avalanche.isUnpayable" class="text-[11px] text-muted-foreground">
+                  Bola de Nieve sí liquida la deuda; Avalancha no cubre intereses
                 </p>
               </div>
             </div>
@@ -278,9 +302,18 @@
                   <span v-if="debtSimulationSummary.active.payoffMonthById[debt.id]" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-medium">
                     Se liquida en ~{{ debtSimulationSummary.active.payoffMonthById[debt.id] }} meses
                   </span>
+                  <span v-else-if="debtSimulationSummary.active.isUnpayable" class="text-xs px-2 py-0.5 rounded-full bg-red-500/10 text-red-500 border border-red-500/20 font-medium">
+                    Intereses superan el pago
+                  </span>
                 </div>
                 <p class="text-sm text-muted-foreground mt-1">
-                  Tasa Anual: <strong>{{ debt.interestRate }}%</strong> · Pago Mínimo: <strong>{{ formatCurrency(debt.minPayment) }}</strong>
+                  Tasa Anual: <strong>{{ debt.interestRate }}%</strong> · Pago Mínimo: <strong>{{ formatCurrency(debt.minPayment) }}/mes</strong>
+                  <span v-if="debt.paymentFrequency === 'WEEKLY' && debt.periodPayment > 0" class="text-xs text-muted-foreground/80">
+                    ({{ formatCurrency(debt.periodPayment) }}/sem)
+                  </span>
+                  <span v-else-if="debt.paymentFrequency === 'BIWEEKLY' && debt.periodPayment > 0" class="text-xs text-muted-foreground/80">
+                    ({{ formatCurrency(debt.periodPayment) }}/qna)
+                  </span>
                   <span v-if="index === 0 && extraDebtPayment > 0" class="text-primary font-semibold ml-1">
                     (+{{ formatCurrency(extraDebtPayment) }} extra = {{ formatCurrency(debt.minPayment + extraDebtPayment) }}/mes)
                   </span>
@@ -426,21 +459,35 @@ const stepChartOptions = computed(() => ({
 const debtStrategy = ref<'avalanche' | 'snowball'>('avalanche')
 const extraDebtPayment = ref<number>(1000)
 
+function getMonthlyMinPayment(acc: any): number {
+  const absBalance = Math.abs(Number(acc.balance))
+  const freq = acc.payment_frequency || acc.paymentFrequency || 'MONTHLY'
+  const rawPay = Number(acc.monthly_payment ?? acc.monthlyPayment ?? 0)
+  if (rawPay > 0 && freq !== 'ONCE') {
+    if (freq === 'WEEKLY') return Math.round(rawPay * (52 / 12) * 100) / 100
+    if (freq === 'BIWEEKLY') return Math.round(rawPay * 2 * 100) / 100
+    return rawPay
+  }
+  const minPct = Number(acc.minimum_payment_percentage || 5) / 100
+  return Math.min(absBalance, Math.max(200, absBalance * minPct))
+}
+
 const sortedDebts = computed(() => {
   const debts = financeStore.accounts.filter(acc => 
     (acc.type === 'loan' || (acc.type === 'card' && acc.sub_type === 'credit')) && 
     Number(acc.balance) < 0
   ).map(acc => {
     const absBalance = Math.abs(Number(acc.balance))
-    const minPct = Number(acc.minimum_payment_percentage || 5) / 100
-    const minPayment = Number(acc.monthly_payment) > 0 
-      ? Number(acc.monthly_payment) 
-      : Math.max(200, absBalance * minPct)
+    const paymentFrequency = acc.payment_frequency || acc.paymentFrequency || 'MONTHLY'
+    const periodPayment = Number(acc.monthly_payment ?? acc.monthlyPayment ?? 0)
+    const minPayment = getMonthlyMinPayment(acc)
     return {
       ...acc,
       absBalance,
       interestRate: Number(acc.interest_rate || 0),
-      minPayment
+      minPayment,
+      periodPayment,
+      paymentFrequency
     }
   });
   
@@ -457,8 +504,7 @@ function simulateDebtPayoff(strategy: 'avalanche' | 'snowball', extraMonthly: nu
     Number(acc.balance) < 0
   ).map(acc => {
     const bal = Math.abs(Number(acc.balance))
-    const minPct = Number(acc.minimum_payment_percentage || 5) / 100
-    const minPay = Number(acc.monthly_payment) > 0 ? Number(acc.monthly_payment) : Math.max(200, bal * minPct)
+    const minPay = getMonthlyMinPayment(acc)
     return {
       id: acc.id,
       balance: bal,
@@ -468,7 +514,14 @@ function simulateDebtPayoff(strategy: 'avalanche' | 'snowball', extraMonthly: nu
   })
 
   if (rawDebts.length === 0) {
-    return { months: 0, totalInterest: 0, freedomDateLabel: 'Sin deudas', payoffMonthById: {} as Record<number, number> }
+    return {
+      months: 0,
+      totalInterest: 0,
+      freedomDateLabel: 'Sin deudas',
+      payoffMonthById: {} as Record<number, number>,
+      isUnpayable: false,
+      minExtraToCoverInterest: 0
+    }
   }
 
   if (strategy === 'avalanche') {
@@ -477,8 +530,11 @@ function simulateDebtPayoff(strategy: 'avalanche' | 'snowball', extraMonthly: nu
     rawDebts.sort((a, b) => a.balance - b.balance)
   }
 
+  const initialTotalDebt = rawDebts.reduce((s, d) => s + d.balance, 0)
+  const initialMonthlyInterest = rawDebts.reduce((s, d) => s + d.balance * d.rate, 0)
   const baseMinPool = rawDebts.reduce((s, d) => s + d.minPay, 0)
   const totalMonthlyBudget = baseMinPool + extraMonthly
+  const debtExplosionCap = Math.max(initialTotalDebt * 10, 1_000_000_000)
 
   let months = 0
   let totalInterest = 0
@@ -513,7 +569,16 @@ function simulateDebtPayoff(strategy: 'avalanche' | 'snowball', extraMonthly: nu
         payoffMonthById[d.id] = months
       }
     }
+
+    if (rawDebts.reduce((s, d) => s + d.balance, 0) > debtExplosionCap) {
+      break
+    }
   }
+
+  const isUnpayable = rawDebts.some(d => d.balance > 0.5)
+  const minExtraToCoverInterest = isUnpayable
+    ? Math.max(0, Math.ceil((initialMonthlyInterest - baseMinPool + 100) / 100) * 100)
+    : 0
 
   const now = new Date()
   const freedomDate = new Date(now.getFullYear(), now.getMonth() + months, 1)
@@ -521,9 +586,11 @@ function simulateDebtPayoff(strategy: 'avalanche' | 'snowball', extraMonthly: nu
 
   return {
     months,
-    totalInterest,
-    freedomDateLabel: freedomDateLabel.charAt(0).toUpperCase() + freedomDateLabel.slice(1),
-    payoffMonthById
+    totalInterest: isUnpayable ? Infinity : totalInterest,
+    freedomDateLabel: isUnpayable ? 'No se liquida' : (freedomDateLabel.charAt(0).toUpperCase() + freedomDateLabel.slice(1)),
+    payoffMonthById,
+    isUnpayable,
+    minExtraToCoverInterest
   }
 }
 
@@ -534,14 +601,16 @@ const debtSimulationSummary = computed(() => {
 
   const active = debtStrategy.value === 'avalanche' ? avalanche : snowball
   const baseMinPool = sortedDebts.value.reduce((s, d) => s + d.minPayment, 0)
+  const canCompareVsMin = !active.isUnpayable && !baselineMinOnly.isUnpayable
 
   return {
     avalanche,
     snowball,
+    baselineMinOnly,
     active,
     totalMonthlyBudget: baseMinPool + extraDebtPayment.value,
-    monthsSaved: Math.max(0, baselineMinOnly.months - active.months),
-    interestSavedVsMinimum: Math.max(0, baselineMinOnly.totalInterest - active.totalInterest)
+    monthsSaved: canCompareVsMin ? Math.max(0, baselineMinOnly.months - active.months) : 0,
+    interestSavedVsMinimum: canCompareVsMin ? Math.max(0, baselineMinOnly.totalInterest - active.totalInterest) : 0
   }
 })
 
