@@ -34,28 +34,44 @@
             <div>
               <h3 class="font-bold text-lg mb-1">Ingresos Fijos (Nómina)</h3>
               <p class="text-3xl font-bold font-mono text-green-600">{{ formatCurrency(financeStore.totalFixedIncome) }} <span class="text-sm text-muted-foreground font-sans">/ mes</span></p>
+              <p class="text-[11px] text-muted-foreground font-mono mt-1">
+                {{ formatCurrency(financeStore.totalFixedIncome / 2) }}/quincena · {{ formatCurrency(financeStore.totalFixedIncome / 30) }}/día
+              </p>
             </div>
             <button @click="openIncomeModal" class="text-primary hover:bg-primary/10 p-2 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" title="Añadir Ingreso Fijo" aria-label="Añadir Ingreso Fijo">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             </button>
           </div>
-          <div class="mt-4 space-y-2 relative z-10">
-            <div v-for="inc in incomes" :key="inc.id" class="flex justify-between items-center text-sm border-t border-border/40 pt-2 mt-2 group/item relative">
-              <div>
-                <span>{{ inc.name }} ({{ inc.frequency === 'MONTHLY' ? 'Mensual' : (inc.frequency === 'BIWEEKLY' || inc.frequency === 'SEMIMONTHLY') ? 'Quincenal' : inc.frequency === 'WEEKLY' ? 'Semanal' : inc.frequency === 'BIMONTHLY' ? 'Bimestral' : inc.frequency === 'QUARTERLY' ? 'Trimestral' : inc.frequency === 'SEMIANNUAL' ? 'Semestral' : 'Anual' }})</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="font-mono text-green-600 group-hover/item:opacity-0 md:opacity-100 transition-opacity">{{ formatCurrency(inc.amount) }}</span>
-                <div class="absolute right-0 flex gap-1 opacity-100 md:opacity-0 md:group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-within:opacity-100 transition-opacity">
-                  <button @click="openEditIncome(inc)" class="text-primary hover:bg-primary/10 p-1 rounded-md focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none" title="Editar" aria-label="Editar ingreso fijo">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                  </button>
-                  <button @click="deleteIncomeWithConfirm(inc.id)" class="text-destructive hover:bg-destructive/10 p-1 rounded-md focus-visible:ring-1 focus-visible:ring-destructive focus-visible:outline-none" title="Eliminar" aria-label="Eliminar ingreso fijo">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                  </button>
+          <div class="mt-4 relative z-10">
+            <div v-if="incomeBreakdown.length > 0" class="pl-2 pt-1 border-l-2 border-border/40 space-y-1.5 text-xs">
+              <div
+                v-for="inc in incomeBreakdown"
+                :key="inc.id"
+                class="flex justify-between items-center text-muted-foreground py-0.5 gap-2"
+              >
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span class="truncate font-medium text-foreground">{{ inc.name }}</span>
+                  <span class="text-[9px] text-emerald-500 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 shrink-0 font-medium">
+                    {{ inc.isProrated ? `${inc.frequencyLabel} · ${formatCurrency(inc.amount)}` : inc.frequencyLabel }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-mono text-[11px] text-green-600 font-semibold">
+                    {{ formatCurrency(inc.monthlyAmount) }}<span class="text-[10px] text-muted-foreground font-normal">/mes</span>
+                  </span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button @click="openEditIncome(inc)" class="text-primary hover:bg-primary/10 p-1 rounded-md focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none" title="Editar" aria-label="Editar ingreso fijo">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <button @click="deleteIncomeWithConfirm(inc.id)" class="text-destructive hover:bg-destructive/10 p-1 rounded-md focus-visible:ring-1 focus-visible:ring-destructive focus-visible:outline-none" title="Eliminar" aria-label="Eliminar ingreso fijo">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
+            <p v-else class="text-xs text-muted-foreground italic">Sin ingresos fijos registrados.</p>
           </div>
           <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-green-500/5 rounded-full blur-3xl group-hover:bg-green-500/10 transition-colors"></div>
         </div>
@@ -69,14 +85,93 @@
               <p class="text-xs text-muted-foreground mt-1">Lo indispensable para cubrir compromisos fijos, deudas y consumo de gasolina.</p>
             </div>
           </div>
-          <div class="mt-4 space-y-2 relative z-10">
-             <div class="flex justify-between items-center text-sm border-b border-border/30 pb-2">
-                <span>Total Membresías/Servicios</span>
-                <span class="font-mono text-red-400">{{ formatCurrency(financeStore.totalFixedSubscriptionExpenses) }}</span>
+          <div class="mt-4 space-y-3 relative z-10">
+             <!-- Membresías y Servicios -->
+             <div class="border-b border-border/30 pb-2.5 space-y-1.5">
+                <div class="flex justify-between items-center text-sm">
+                   <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-medium">Total Membresías/Servicios</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 font-medium">{{ fixedSubscriptionBreakdown.length }} fijos</span>
+                      </div>
+                      <div class="text-[10px] text-muted-foreground font-mono">
+                        {{ formatCurrency(financeStore.totalFixedSubscriptionExpenses / 2) }}/quincena · {{ formatCurrency(financeStore.totalFixedSubscriptionExpenses / 30) }}/día
+                      </div>
+                   </div>
+                   <div class="text-right">
+                      <span class="font-mono text-red-400 font-semibold">{{ formatCurrency(financeStore.totalFixedSubscriptionExpenses) }}</span>
+                   </div>
+                </div>
+                <div v-if="fixedSubscriptionBreakdown.length > 0" class="pl-2 pt-1 border-l-2 border-border/40 space-y-1 text-xs">
+                   <div
+                     v-for="sub in fixedSubscriptionBreakdown"
+                     :key="sub.id"
+                     class="flex justify-between items-center text-muted-foreground py-0.5"
+                   >
+                     <div class="flex items-center gap-1.5 truncate pr-2">
+                       <span class="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0"></span>
+                       <span class="truncate font-medium text-foreground">{{ sub.name }}</span>
+                       <span v-if="sub.isProrated" class="text-[9px] text-red-400 bg-red-500/10 px-1.5 py-0.2 rounded border border-red-500/20 shrink-0 font-medium">
+                         {{ sub.frequencyLabel }} · {{ formatCurrency(sub.rawAmount) }}
+                       </span>
+                     </div>
+                     <div class="font-mono text-[11px] shrink-0 text-right">
+                       <span class="text-foreground">{{ formatCurrency(sub.monthlyAmount) }}<span class="text-[10px] text-muted-foreground">/mes</span></span>
+                     </div>
+                   </div>
+                </div>
              </div>
-             <div class="flex justify-between items-center text-sm">
-                <span>Pagos de Préstamos/Tarjetas</span>
-                <span class="font-mono text-red-400">{{ formatCurrency(financeStore.totalFixedDebtPayments) }}</span>
+
+             <!-- Pagos de Préstamos y Tarjetas -->
+             <div class="space-y-1.5">
+                <div class="flex justify-between items-center text-sm">
+                   <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-medium">Pagos de Préstamos/Tarjetas</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium">
+                          {{ fixedDebtBreakdown.filter(d => d.isActiveInBudget).length }} activas
+                        </span>
+                      </div>
+                      <div class="text-[10px] text-muted-foreground font-mono">
+                        {{ formatCurrency(financeStore.totalFixedDebtPayments / 2) }}/quincena · {{ formatCurrency(financeStore.totalFixedDebtPayments / 30) }}/día
+                      </div>
+                   </div>
+                   <div class="text-right">
+                      <span class="font-mono text-red-400 font-semibold">{{ formatCurrency(financeStore.totalFixedDebtPayments) }}</span>
+                   </div>
+                </div>
+                <div v-if="fixedDebtBreakdown.length > 0" class="pl-2 pt-1 border-l-2 border-border/40 space-y-1 text-xs">
+                   <div
+                     v-for="d in fixedDebtBreakdown"
+                     :key="d.id"
+                     class="flex justify-between items-center text-muted-foreground py-0.5"
+                   >
+                     <div class="flex items-center gap-1.5 truncate pr-2">
+                       <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="d.isActiveInBudget ? 'bg-rose-500' : 'bg-muted-foreground/50'"></span>
+                       <span class="truncate font-medium text-foreground">{{ d.name }}</span>
+                       <span v-if="!d.isActiveInBudget" class="text-[9px] text-muted-foreground bg-secondary px-1.5 py-0.2 rounded border border-border/40 shrink-0 font-medium">
+                         Pago único
+                       </span>
+                       <span v-else-if="d.frequency === 'WEEKLY' && !d.isEstimatedMin" class="text-[9px] text-rose-400 bg-rose-500/10 px-1.5 py-0.2 rounded border border-rose-500/20 shrink-0 font-medium">
+                         {{ formatCurrency(d.periodAmount) }}/sem
+                       </span>
+                       <span v-else-if="d.frequency === 'BIWEEKLY' && !d.isEstimatedMin" class="text-[9px] text-rose-400 bg-rose-500/10 px-1.5 py-0.2 rounded border border-rose-500/20 shrink-0 font-medium">
+                         {{ formatCurrency(d.periodAmount) }}/qna
+                       </span>
+                       <span v-else-if="d.isEstimatedMin" class="text-[9px] text-amber-500 bg-amber-500/10 px-1.5 py-0.2 rounded border border-amber-500/20 shrink-0 font-medium">
+                         Mín. 5%
+                       </span>
+                     </div>
+                     <div class="font-mono text-[11px] shrink-0 text-right">
+                       <span v-if="d.isActiveInBudget" class="text-foreground">
+                         {{ formatCurrency(d.monthlyAmount) }}<span class="text-[10px] text-muted-foreground">/mes</span>
+                       </span>
+                       <span v-else class="text-muted-foreground italic text-[10px]">
+                         $0 (Excluido)
+                       </span>
+                     </div>
+                   </div>
+                </div>
              </div>
              <div class="border-t border-border/30 pt-2 space-y-1.5">
                 <div class="flex justify-between items-center text-sm">
@@ -414,7 +509,101 @@ onMounted(() => {
   financeStore.initialize()
 })
 
+function normalizeSubscriptionMonthly(sub: any): number {
+  let val = Number(sub.amount || 0)
+  if (sub.frequency === 'YEARLY') val = val / 12
+  else if (sub.frequency === 'SEMIANNUAL') val = val / 6
+  else if (sub.frequency === 'QUARTERLY') val = val / 3
+  else if (sub.frequency === 'BIMONTHLY') val = val / 2
+  else if (sub.frequency === 'BIWEEKLY' || sub.frequency === 'SEMIMONTHLY') val = val * 2
+  else if (sub.frequency === 'WEEKLY') val = val * 4.33
+  return val
+}
+
+function getFrequencyBadge(freq: string): string {
+  const map: Record<string, string> = {
+    WEEKLY: 'Semanal',
+    BIWEEKLY: 'Quincenal',
+    SEMIMONTHLY: 'Quincenal',
+    MONTHLY: 'Mensual',
+    BIMONTHLY: 'Bimestral',
+    QUARTERLY: 'Trimestral',
+    SEMIANNUAL: 'Semestral',
+    YEARLY: 'Anual',
+    ONCE: 'Pago único'
+  }
+  return map[freq] || freq || 'Mensual'
+}
+
 const incomes = computed(() => financeStore.subscriptions.filter(s => s.type === 'INCOME'))
+
+const incomeBreakdown = computed(() => {
+  return incomes.value
+    .map(inc => ({
+      ...inc,
+      monthlyAmount: normalizeSubscriptionMonthly(inc),
+      frequencyLabel: getFrequencyBadge(inc.frequency),
+      isProrated: inc.frequency !== 'MONTHLY'
+    }))
+    .sort((a, b) => b.monthlyAmount - a.monthlyAmount)
+})
+
+const fixedSubscriptionBreakdown = computed(() => {
+  return financeStore.subscriptions
+    .filter(s => s.type !== 'INCOME')
+    .map(sub => ({
+      id: sub.id,
+      name: sub.name,
+      rawAmount: Number(sub.amount || 0),
+      frequency: sub.frequency,
+      frequencyLabel: getFrequencyBadge(sub.frequency),
+      monthlyAmount: normalizeSubscriptionMonthly(sub),
+      isProrated: sub.frequency !== 'MONTHLY'
+    }))
+    .sort((a, b) => b.monthlyAmount - a.monthlyAmount)
+})
+
+const fixedDebtBreakdown = computed(() => {
+  return financeStore.accounts
+    .filter(acc => (acc.type === 'loan' || (acc.type === 'card' && acc.sub_type === 'credit')) && Number(acc.balance) < 0)
+    .map(acc => {
+      const absBalance = Math.abs(Number(acc.balance))
+      const frequency = acc.payment_frequency || acc.paymentFrequency || 'MONTHLY'
+      if (frequency === 'ONCE') {
+        return {
+          id: acc.id,
+          name: acc.name,
+          absBalance,
+          periodAmount: 0,
+          isEstimatedMin: false,
+          frequency,
+          frequencyLabel: getFrequencyBadge(frequency),
+          monthlyAmount: 0,
+          isActiveInBudget: false
+        }
+      }
+      const rawPay = Number(acc.monthly_payment ?? acc.monthlyPayment ?? 0)
+      const isEstimatedMin = !rawPay || rawPay === 0
+      const amountToPay = isEstimatedMin
+        ? (absBalance < 500 ? absBalance : absBalance * 0.05)
+        : rawPay
+      let monthlyAmount = amountToPay
+      if (frequency === 'WEEKLY') monthlyAmount = monthlyAmount * 4.33
+      else if (frequency === 'BIWEEKLY') monthlyAmount = monthlyAmount * 2
+      return {
+        id: acc.id,
+        name: acc.name,
+        absBalance,
+        periodAmount: amountToPay,
+        isEstimatedMin,
+        frequency,
+        frequencyLabel: getFrequencyBadge(frequency),
+        monthlyAmount,
+        isActiveInBudget: true
+      }
+    })
+    .sort((a, b) => Number(b.isActiveInBudget) - Number(a.isActiveInBudget) || b.monthlyAmount - a.monthlyAmount)
+})
 const urgentPayments = computed(() => financeStore.upcomingPayments.filter(p => p.daysRemaining <= 3))
 const projections = computed(() => financeStore.cashFlowProjections)
 const exactCashFlow = computed(() => financeStore.exact30DayCashFlow)
