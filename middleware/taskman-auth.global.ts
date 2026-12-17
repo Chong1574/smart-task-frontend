@@ -2,6 +2,7 @@ import { useAuthStore } from '~/stores/auth';
 
 export default defineNuxtRouteMiddleware(async (to) => {
     if (!to.path.startsWith('/taskman')) return;
+    if (to.path === '/taskman' || to.path === '/taskman/') return;
     if (
         to.path.includes('/login') ||
         to.path.includes('/auth-callback') ||

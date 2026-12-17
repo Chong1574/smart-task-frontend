@@ -19,6 +19,8 @@ export function cleanProductDescription(raw: string | null | undefined): string 
     .replace(/free\s*commercial\s*use[^.!?\n]*[.!?]?/gi, '')
     .replace(/this\s*does\s*not\s*give\s*you\s*permission[^.!?\n]*[.!?]?/gi, '')
     .replace(/https?:\/\/\S+/gi, '')
+    // Quitar hashtags sueltos de redes sociales
+    .replace(/#[\p{L}\p{N}_-]+/gu, ' ')
     // Quitar artefactos de codificación o interrogaciones repetidas
     .replace(/\?{2,}/g, ' ')
     // Quitar bloques de ajustes técnicos de impresión

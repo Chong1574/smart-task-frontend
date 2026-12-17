@@ -41,9 +41,9 @@
                 <span class="px-3 py-1 bg-background border border-border rounded-md text-xs font-medium">Arquitectura Web</span>
               </div>
               <div class="flex flex-wrap gap-3 pt-2">
-                <NuxtLink to="/taskman" class="inline-flex px-6 py-3 bg-primary text-primary-foreground rounded-full font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                <a href="https://shongyi.com/taskman" target="_blank" rel="noopener noreferrer" class="inline-flex px-6 py-3 bg-primary text-primary-foreground rounded-full font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all">
                   Explorar Taskman
-                </NuxtLink>
+                </a>
                 <NuxtLink to="/#contacto" @click="trackProjectContactIntent('estudio_software')" class="inline-flex px-6 py-3 border border-border bg-card rounded-full font-bold text-sm hover:bg-secondary transition-all">
                   Cotizar mi software
                 </NuxtLink>
@@ -60,6 +60,7 @@
                   class="w-full h-full object-cover"
                 >
                   <source src="/videos/taskman-tour.mp4" type="video/mp4">
+                  <track kind="captions" src="/videos/taskman-tour.es.vtt" srclang="es" label="Español" default />
                   Tu navegador no soporta la reproducción de video.
                 </video>
               </div>
@@ -67,6 +68,14 @@
                 <span class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
                 Recorrido oficial de 50s por la plataforma Taskman.
               </p>
+              <details class="mt-3 rounded-xl border border-border/60 bg-card/60 px-4 py-2.5 text-xs text-muted-foreground">
+                <summary class="cursor-pointer font-semibold text-foreground select-none">
+                  Ver transcripción del video
+                </summary>
+                <p class="mt-2 leading-relaxed">
+                  ¿Sientes que el día a día se te escapa entre pendientes dispersos, notas olvidadas y metas sin cumplir? Te presentamos Taskman, el espacio inteligente diseñado por El Rincón de Brandy para transformar tu productividad diaria. Con Taskman organizas tus proyectos personales y profesionales, definiendo prioridades y avances claros paso a paso. Construyes hábitos diarios sólidos y mides tus rachas para mantener tu disciplina al máximo. Y mantienes tus finanzas personales bajo control con un registro ágil de gastos, presupuestos y ahorros en una sola vista. Todo en una interfaz moderna, rápida y pensada para darte foco y tranquilidad en cada jornada. Deja atrás el desorden y enfócate en tus metas reales. Comienza hoy mismo con Taskman en shongyi.com/taskman.
+                </p>
+              </details>
             </div>
           </div>
 
@@ -268,25 +277,26 @@ useSeoMeta({
   ogTitle: 'El Estudio — Taller de Innovación Tecnológica',
   ogDescription: 'Conoce nuestras áreas de ingeniería: desarrollo de SaaS, domótica e IoT, y diseño paramétrico 3D.',
   ogType: 'website',
-  ogUrl: 'https://shongyi.com/estudio',
-  ogImage: 'https://shongyi.com/og-cover.jpg',
+  ogUrl: 'https://elrincondebrandy.com/estudio',
+  ogImage: 'https://elrincondebrandy.com/og-cover.jpg',
   ogImageType: 'image/jpeg',
   ogImageWidth: 2528,
   ogImageHeight: 1696,
   twitterCard: 'summary_large_image',
   twitterTitle: 'El Estudio — Taller de Innovación Tecnológica',
   twitterDescription: 'Conoce nuestras áreas de ingeniería: desarrollo de SaaS, domótica e IoT, y diseño paramétrico 3D.',
-  twitterImage: 'https://shongyi.com/og-cover.jpg'
+  twitterImage: 'https://elrincondebrandy.com/og-cover.jpg'
 })
 
 useHead({
+  link: [{ rel: 'canonical', href: 'https://elrincondebrandy.com/estudio' }],
   script: [{
     type: 'application/ld+json',
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'ProfessionalService',
       name: 'El Estudio — El Rincón de Brandy',
-      url: 'https://shongyi.com/estudio',
+      url: 'https://elrincondebrandy.com/estudio',
       description: 'Taller de innovación y desarrollo de software, automatización industrial, control e ingeniería 3D.',
       areaServed: 'MX',
       serviceType: [
@@ -297,7 +307,7 @@ useHead({
         'Ingeniería de control',
         'Manufactura 3D'
       ],
-      parentOrganization: { '@type': 'Organization', name: 'El Rincón de Brandy', url: 'https://shongyi.com' }
+      parentOrganization: { '@type': 'Organization', name: 'El Rincón de Brandy', url: 'https://elrincondebrandy.com' }
     })
   }]
 })

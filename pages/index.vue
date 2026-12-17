@@ -28,7 +28,7 @@
         </h1>
         
         <p class="text-lg md:text-2xl text-muted-foreground leading-relaxed max-w-3xl mx-auto mb-10 font-light">
-          Un ecosistema multidisciplinario diseñado para materializar tus proyectos. Desde prototipos 3D de alta precisión y desarrollo de software a medida, hasta soluciones sólidas de respaldo patrimonial.
+          Un taller multidisciplinario diseñado para materializar tus proyectos. Desde prototipos e impresión 3D de alta precisión hasta desarrollo de software, automatización y electrónica IoT a medida.
         </p>
 
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -132,7 +132,7 @@
           </NuxtLink>
 
           <!-- 4. Taskman -->
-          <NuxtLink to="/taskman" class="group relative overflow-hidden rounded-3xl bg-card border border-border/50 p-8 transition-all hover:shadow-2xl hover:border-primary/30 hover:-translate-y-1 cursor-pointer flex flex-col h-full">
+          <a href="https://shongyi.com/taskman" target="_blank" rel="noopener noreferrer" class="group relative overflow-hidden rounded-3xl bg-card border border-border/50 p-8 transition-all hover:shadow-2xl hover:border-primary/30 hover:-translate-y-1 cursor-pointer flex flex-col h-full">
             <div class="absolute top-0 right-0 p-8 opacity-5 transition-opacity duration-500 group-hover:opacity-10 group-hover:scale-110">
               <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
@@ -147,39 +147,7 @@
                 </p>
               </div>
             </div>
-          </NuxtLink>
-
-          <!-- 5. Protección (Arveck) -->
-          <div class="lg:col-span-2 group relative overflow-hidden rounded-3xl bg-[#2A313C] text-white p-8 md:p-12 transition-all hover:shadow-2xl hover:-translate-y-1 cursor-default flex flex-col md:flex-row items-center gap-8 border border-[#3A4352]">
-            <div class="absolute inset-0 bg-gradient-to-br from-[#2A313C] via-[#2A313C] to-[#1A1F26]"></div>
-            <div class="absolute -right-20 -top-20 w-64 h-64 bg-white/5 rounded-full blur-3xl group-hover:bg-white/10 transition-colors duration-700"></div>
-            
-            <div class="relative z-10 flex flex-col h-full md:w-auto">
-              <div class="w-20 h-20 rounded-2xl bg-white/10 flex items-center justify-center text-white md:mb-0 shadow-inner shrink-0 backdrop-blur-md border border-white/20">
-                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-              </div>
-            </div>
-
-            <div class="relative z-10 flex-1 text-center md:text-left">
-              <h4 class="font-serif text-3xl font-bold mb-3 group-hover:text-white transition-colors">Protección Arveck</h4>
-              <p class="text-white/80 leading-relaxed text-lg mb-0">
-                Asesoramiento experto en seguros y estrategias de respaldo patrimonial para garantizar que el fruto de tu trabajo y tu bienestar familiar estén blindados ante eventualidades.
-              </p>
-            </div>
-            
-            <div class="relative z-10 md:mt-0 mt-4">
-              <a
-                href="https://wa.me/524421752026?text=Hola%2C%20me%20interesa%20una%20asesor%C3%ADa%20gratuita%20de%20seguros%20con%20Arveck."
-                target="_blank"
-                rel="noopener noreferrer"
-                @click="trackProjectLead('whatsapp_arveck', 'home_arveck')"
-                class="px-6 py-3 bg-white text-[#2A313C] font-bold rounded-full hover:bg-gray-100 transition-colors whitespace-nowrap inline-flex items-center gap-2"
-              >
-                Asesoría Gratuita
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </a>
-            </div>
-          </div>
+          </a>
 
         </div>
       </div>
@@ -205,8 +173,8 @@
               <li class="flex items-start gap-3">
                 <svg class="w-6 h-6 text-primary shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <div>
-                  <h5 class="font-bold text-foreground">Visión 360°</h5>
-                  <p class="text-sm text-muted-foreground">Entendemos que un proyecto no solo necesita código o plástico, necesita resolver un problema real y estar protegido legalmente.</p>
+                  <h5 class="font-bold text-foreground">Visión Integral</h5>
+                  <p class="text-sm text-muted-foreground">Entendemos que un proyecto necesita ingeniería sólida desde el diseño CAD y el firmware hasta la pieza física terminada.</p>
                 </div>
               </li>
             </ul>
@@ -232,8 +200,8 @@
                 </div>
                 <!-- Box 4 -->
                 <div class="bg-card rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center text-center gap-2 border border-border/50">
-                  <div class="w-10 h-10 rounded-full bg-slate-500/10 flex items-center justify-center text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div>
-                  <span class="font-medium text-sm">Respaldo Seguro</span>
+                  <div class="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+                  <span class="font-medium text-sm">Prototipado Rápido</span>
                 </div>
               </div>
             </div>
@@ -248,7 +216,7 @@
       <div class="container max-w-4xl text-center relative z-10">
         <h2 class="font-serif text-4xl md:text-5xl font-bold mb-6">¿Listo para comenzar?</h2>
         <p class="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-          Cuéntanos sobre tu idea. Ya sea una pieza de manufactura, una plataforma web o la protección de tus activos.
+          Cuéntanos sobre tu idea. Ya sea una pieza de manufactura 3D, una plataforma web o automatización IoT.
         </p>
         <div class="flex flex-wrap justify-center gap-3 mb-8" role="radiogroup" aria-label="Tipo de proyecto">
           <button
@@ -359,7 +327,6 @@ import { trackProjectLead, trackProjectContactIntent, trackSocialClick } from '~
 const projectTypes = [
   { id: 'impresion3d', label: 'Impresión 3D', topic: 'una pieza de impresión 3D' },
   { id: 'software', label: 'Software e IoT', topic: 'un proyecto de software / automatización / IoT' },
-  { id: 'arveck', label: 'Seguros (Arveck)', topic: 'una asesoría de seguros con Arveck' },
   { id: 'otro', label: 'Otro', topic: 'un proyecto' }
 ]
 const selectedType = ref('impresion3d')
@@ -369,27 +336,28 @@ const whatsappHref = computed(() =>
   `https://wa.me/524421752026?text=${encodeURIComponent(`Hola, me gustaría cotizar ${selectedTopic.value} y agendar una videollamada.`)}`
 )
 const emailHref = computed(() =>
-  `mailto:contacto@shongyi.com?subject=${encodeURIComponent('Cotización: ' + selectedTopic.value)}`
+  `mailto:contacto@elrincondebrandy.com?subject=${encodeURIComponent('Cotización: ' + selectedTopic.value)}`
 )
 
 useSeoMeta({
   title: 'Ingeniería, Automatización y Manufactura 3D | El Rincón de Brandy',
-  description: 'Agencia de innovación y tecnología. Impresión 3D, ingeniería de software, automatización, control con Python/C++ y respaldo patrimonial.',
+  description: 'Taller de manufactura 3D, diseño CAD, ingeniería de software, automatización y control IoT en Querétaro con envíos a todo México.',
   ogTitle: 'Ingeniería, Automatización y Manufactura 3D | El Rincón de Brandy',
   ogDescription: 'Transformamos ideas abstractas en realidades tangibles. Desarrollo Full-Stack, Control, IoT y prototipado 3D.',
   ogType: 'website',
-  ogUrl: 'https://shongyi.com/',
-  ogImage: 'https://shongyi.com/og-cover.jpg',
+  ogUrl: 'https://elrincondebrandy.com/',
+  ogImage: 'https://elrincondebrandy.com/og-cover.jpg',
   ogImageType: 'image/jpeg',
   ogImageWidth: 2528,
   ogImageHeight: 1696,
   twitterCard: 'summary_large_image',
   twitterTitle: 'Ingeniería, Automatización y Manufactura 3D | El Rincón de Brandy',
   twitterDescription: 'Transformamos ideas abstractas en realidades tangibles. Desarrollo Full-Stack, Control, IoT y prototipado 3D.',
-  twitterImage: 'https://shongyi.com/og-cover.jpg'
+  twitterImage: 'https://elrincondebrandy.com/og-cover.jpg'
 })
 
 useHead({
+  link: [{ rel: 'canonical', href: 'https://elrincondebrandy.com/' }],
   script: [
     {
       type: 'application/ld+json',
@@ -397,13 +365,13 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'ProfessionalService',
         name: 'El Rincón de Brandy',
-        image: 'https://shongyi.com/logo.png',
-        url: 'https://shongyi.com',
-        description: 'Ecosistema multidisciplinario: automatización y control, ingeniería de software, manufactura física en impresión 3D y respaldo patrimonial.',
+        image: 'https://elrincondebrandy.com/logo.png',
+        url: 'https://elrincondebrandy.com',
+        description: 'Taller multidisciplinario: automatización y control, ingeniería de software y manufactura física en impresión 3D.',
         areaServed: 'MX',
         priceRange: '$$',
         telephone: '+52-442-175-2026',
-        email: 'contacto@shongyi.com',
+        email: 'contacto@elrincondebrandy.com',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Santiago de Querétaro',
@@ -421,8 +389,7 @@ useHead({
           'Ingeniería de Software',
           'Automatización industrial',
           'Ingeniería de control',
-          'Desarrollo Python y C++',
-          'Seguros patrimoniales'
+          'Desarrollo Python y C++'
         ]
       })
     },
@@ -432,7 +399,7 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: 'El Rincón de Brandy',
-        url: 'https://shongyi.com',
+        url: 'https://elrincondebrandy.com',
         inLanguage: 'es-MX'
       })
     },
@@ -463,7 +430,7 @@ useHead({
             name: '¿Cómo puedo cotizar una pieza o prototipo 3D?',
             acceptedAnswer: {
               '@type': 'Answer',
-              text: 'Puedes enviar tu archivo 3D en formato STL, STEP u OBJ vía WhatsApp al +52 442 175 2026 o por correo a contacto@shongyi.com. Te proporcionamos cálculo de material, tiempo y cotización detallada en menos de 2 horas hábiles.'
+              text: 'Puedes enviar tu archivo 3D en formato STL, STEP u OBJ vía WhatsApp al +52 442 175 2026 o por correo a contacto@elrincondebrandy.com. Te proporcionamos cálculo de material, tiempo y cotización detallada en menos de 2 horas hábiles.'
             }
           }
         ]

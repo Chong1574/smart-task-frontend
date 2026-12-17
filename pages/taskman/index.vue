@@ -1,5 +1,6 @@
 <template>
-  <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+  <NuxtLayout v-if="showDashboard" name="taskman">
+    <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       <!-- Encabezado con efecto WOW -->
       <div class="relative bg-gradient-to-r from-primary/20 via-orange-400/10 to-transparent p-8 rounded-3xl overflow-hidden border border-border/50 shadow-sm">
@@ -219,22 +220,148 @@
         </div>
       </div>
     </div>
+  </NuxtLayout>
+
+  <!-- Landing Pública SSR de Taskman (indexable y lista sin JS) -->
+  <div v-else class="min-h-screen bg-background text-foreground flex flex-col">
+    <header class="sticky top-0 z-40 border-b border-border/50 bg-background/85 backdrop-blur-md">
+      <div class="container max-w-6xl px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-bold">✓</span>
+          <span class="font-serif text-xl font-bold tracking-tight">Taskman</span>
+          <span class="hidden sm:inline-block text-xs text-muted-foreground">por El Rincón de Brandy</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <NuxtLink to="/login" class="text-sm font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors">
+            Iniciar sesión
+          </NuxtLink>
+          <NuxtLink to="/register" class="text-sm font-semibold bg-primary text-primary-foreground px-4 py-2 rounded-full hover:bg-primary/90 transition-colors shadow-xs">
+            Crear cuenta gratis
+          </NuxtLink>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="py-16 md:py-24 px-4">
+        <div class="container max-w-5xl text-center space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
+            Plataforma SaaS de Productividad y Finanzas Personales
+          </div>
+          <h1 class="text-4xl md:text-6xl font-serif font-bold tracking-tight leading-tight">
+            Organiza tus tareas, hábitos y finanzas en un solo lugar
+          </h1>
+          <p class="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Taskman centraliza tus proyectos con sincronización bidireccional hacia Google Calendar, seguimiento gamificado de hábitos diarios, control vehicular y presupuesto inteligente Safe-to-Spend.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+            <NuxtLink to="/login" class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold shadow-lg hover:bg-primary/90 transition-all">
+              Entrar a mi Workspace
+            </NuxtLink>
+            <NuxtLink to="/register" class="w-full sm:w-auto px-8 py-3.5 rounded-full border border-border bg-card hover:bg-secondary font-semibold transition-all">
+              Registrarme sin costo
+            </NuxtLink>
+          </div>
+        </div>
+      </section>
+
+      <section class="py-12 px-4 bg-secondary/25 border-y border-border/40">
+        <div class="container max-w-6xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <article class="bg-card border border-border/60 rounded-2xl p-6 space-y-3">
+            <h2 class="font-serif text-xl font-bold">Proyectos y Ruleta</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Divide metas en bloques de tiempo, prioriza pendientes con fechas límite y usa la ruleta inteligente cuando no sepas por dónde empezar.
+            </p>
+          </article>
+          <article class="bg-card border border-border/60 rounded-2xl p-6 space-y-3">
+            <h2 class="font-serif text-xl font-bold">Hábitos y Rachas</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Registra tus rutinas diarias, mide rachas consecutivas y recibe tu briefing matutino personalizado.
+            </p>
+          </article>
+          <article class="bg-card border border-border/60 rounded-2xl p-6 space-y-3">
+            <h2 class="font-serif text-xl font-bold">Wallet Safe-to-Spend</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Controla tarjetas de crédito, MSI, cuentas, suscripciones y calcula cuánto puedes gastar hoy sin comprometer tus pagos.
+            </p>
+          </article>
+          <article class="bg-card border border-border/60 rounded-2xl p-6 space-y-3">
+            <h2 class="font-serif text-xl font-bold">Google Calendar y Garage</h2>
+            <p class="text-sm text-muted-foreground leading-relaxed">
+              Sincroniza tus bloques de enfoque con Google Calendar y lleva el historial de rendimiento de combustible de tus vehículos.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-border/40 py-8 px-4 text-center text-xs text-muted-foreground">
+      <div class="container max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p>© 2026 Taskman · Desarrollado por <a href="https://elrincondebrandy.com" class="text-primary hover:underline font-medium">El Rincón de Brandy</a></p>
+        <div class="flex items-center gap-5">
+          <NuxtLink to="/privacidad" class="hover:text-foreground">Privacidad</NuxtLink>
+          <NuxtLink to="/terminos" class="hover:text-foreground">Términos</NuxtLink>
+          <a href="https://elrincondebrandy.com/bazar" class="hover:text-foreground">Ir al Bazar 3D</a>
+        </div>
+      </div>
+    </footer>
+  </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'taskman' })
+definePageMeta({ layout: false })
 
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '~/stores/tasks'
 import { useAuthStore } from '~/stores/auth'
 import { useFinanceStore } from '~/stores/finance'
 import { getLocalTodayStr } from '~/utils/date'
-import { onMounted, computed } from 'vue'
+import { onMounted, computed, ref } from 'vue'
+
+useSeoMeta({
+  title: 'Taskman — Productividad, Hábitos, Finanzas y Google Calendar | El Rincón de Brandy',
+  description: 'Organiza tus proyectos, hábitos diarios, patrimonio y bloques de enfoque con sincronización hacia Google Calendar en Taskman.',
+  ogTitle: 'Taskman — Tu Centro de Control Personal y Financiero',
+  ogDescription: 'Productividad gamificada, control de gastos Safe-to-Spend, rachas de hábitos y sincronización con Google Calendar.',
+  ogType: 'website',
+  ogUrl: 'https://shongyi.com/taskman',
+  ogImage: 'https://shongyi.com/og-cover.jpg',
+  twitterCard: 'summary_large_image',
+  twitterTitle: 'Taskman — Productividad y Finanzas en un solo lugar',
+  twitterDescription: 'Proyectos, hábitos, wallet Safe-to-Spend y sincronización con Google Calendar.'
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: 'https://shongyi.com/taskman' }],
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Taskman',
+      applicationCategory: 'ProductivityApplication',
+      operatingSystem: 'Web, Android',
+      url: 'https://shongyi.com/taskman',
+      description: 'Plataforma web para gestión de proyectos, hábitos diarios, finanzas personales Safe-to-Spend y sincronización con Google Calendar.',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'MXN'
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'El Rincón de Brandy',
+        url: 'https://elrincondebrandy.com'
+      }
+    })
+  }]
+})
 
 const router = useRouter()
 const taskStore = useTaskStore()
 const authStore = useAuthStore()
 const financeStore = useFinanceStore()
+const showDashboard = ref(false)
 
 const userName = computed(() => {
   // Solo primer nombre; sin fallback al prefijo del email (esa es la causa de "bernalchong").
@@ -244,6 +371,9 @@ const userName = computed(() => {
 })
 
 onMounted(async () => {
+  await authStore.init()
+  if (!authStore.token) return
+  showDashboard.value = true
   await Promise.all([
     taskStore.fetchTasks(),
     taskStore.fetchProjects(),

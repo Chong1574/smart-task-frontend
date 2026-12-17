@@ -1,14 +1,27 @@
 <template>
   <div
-    class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-    @click.self="$emit('close')"
+    :class="mode === 'page'
+      ? 'w-full'
+      : 'fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4'"
+    @click.self="mode !== 'page' ? $emit('close') : undefined"
   >
     <div
-      class="bg-card border border-border/70 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-full sm:max-w-5xl h-[94dvh] sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden"
+      :class="mode === 'page'
+        ? 'bg-card border border-border/70 rounded-3xl shadow-sm w-full overflow-hidden'
+        : 'bg-card border border-border/70 rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-full sm:max-w-5xl h-[94dvh] sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden'"
     >
       <!-- 1. Barra superior fija (flex-none) -->
       <header class="flex-none flex items-center justify-between px-4 sm:px-6 py-3 bg-card/95 backdrop-blur-md border-b border-border/60 z-10 w-full max-w-full min-w-0">
+        <NuxtLink
+          v-if="mode === 'page'"
+          to="/bazar"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          Volver al catálogo
+        </NuxtLink>
         <button
+          v-else
           type="button"
           class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground hover:text-foreground font-medium transition-colors cursor-pointer"
           @click="$emit('close')"
@@ -18,6 +31,7 @@
         </button>
 
         <button
+          v-if="mode !== 'page'"
           type="button"
           class="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
           aria-label="Cerrar"
@@ -28,7 +42,7 @@
       </header>
 
       <!-- 2. Contenido Scrolleable (flex-1: NUNCA se sobrepone con el footer) -->
-      <main class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 w-full max-w-full min-w-0">
+      <main :class="mode === 'page' ? 'p-4 sm:p-6 md:p-8 w-full max-w-full min-w-0' : 'flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 w-full max-w-full min-w-0'">
         <div class="grid md:grid-cols-12 gap-5 md:gap-8 w-full max-w-full min-w-0">
           <!-- Columna Izquierda: Galería Visual -->
           <div class="md:col-span-6 space-y-3 w-full max-w-full min-w-0">
@@ -185,17 +199,32 @@
               </div>
             </div>
 
-            <!-- Medidas y Dimensiones Físicas Máximas -->
-            <div class="bg-secondary/35 border border-border/70 rounded-xl p-3 space-y-1.5 w-full max-w-full min-w-0">
+            <!-- Ficha Técnica Concreta (Medidas, Peso, Material, Tiempo de Producción) -->
+            <div class="bg-secondary/35 border border-border/70 rounded-xl p-3.5 space-y-2.5 w-full max-w-full min-w-0">
               <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <span class="text-sm">📏</span>
-                <span class="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Dimensiones estimadas:</span>
+                <span class="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Especificaciones físicas:</span>
                 <span v-if="variants.length > 1 && activeVariant" class="text-xs font-semibold text-primary truncate max-w-[150px]">({{ activeVariant.name }})</span>
               </div>
 
-              <div class="text-xs sm:text-sm font-bold text-foreground leading-snug break-words">
-                {{ activeVariantDimensions.text }}
-              </div>
+              <dl class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-background/70 rounded-lg px-2.5 py-1.5 border border-border/40">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Dimensiones</dt>
+                  <dd class="font-bold text-foreground break-words">{{ dimensionsMmLabel }}</dd>
+                </div>
+                <div class="bg-background/70 rounded-lg px-2.5 py-1.5 border border-border/40">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Peso estimado</dt>
+                  <dd class="font-bold text-foreground">{{ weightLabel }}</dd>
+                </div>
+                <div class="bg-background/70 rounded-lg px-2.5 py-1.5 border border-border/40">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Material</dt>
+                  <dd class="font-bold text-foreground">{{ materialSpecLabel }}</dd>
+                </div>
+                <div class="bg-background/70 rounded-lg px-2.5 py-1.5 border border-border/40">
+                  <dt class="text-[10px] uppercase tracking-wider text-muted-foreground">Producción</dt>
+                  <dd class="font-bold text-foreground">{{ productionTimeLabel }}</dd>
+                </div>
+              </dl>
             </div>
 
             <!-- Banner Inteligente de Recomendación de Material Térmico/Ambiental -->
@@ -584,7 +613,7 @@
                 Garantía de transparencia en reseñas:
               </span>
               <p class="text-muted-foreground">
-                Las reseñas identificadas con el distintivo <strong class="text-emerald-700 dark:text-emerald-400 font-semibold">✓ Compra verificada</strong> provienen de clientes cuya orden fue confirmada y pagada en <em>shongyi.com</em>. Las opiniones sin dicho distintivo corresponden a valoraciones abiertas de la comunidad para retroalimentación de acabados y uso.
+                Las reseñas identificadas con el distintivo <strong class="text-emerald-700 dark:text-emerald-400 font-semibold">✓ Compra verificada</strong> provienen de clientes cuya orden fue confirmada y pagada en <em>elrincondebrandy.com</em>. Las opiniones sin dicho distintivo corresponden a valoraciones abiertas de la comunidad para retroalimentación de acabados y uso.
               </p>
             </div>
           </div>
@@ -812,7 +841,7 @@
                   <span
                     v-if="rev.isVerifiedPurchase"
                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
-                    title="Esta compra fue verificada y pagada en shongyi.com"
+                    title="Esta compra fue verificada y pagada en elrincondebrandy.com"
                   >
                     <span>✓</span>
                     <span>🛡️ Compra verificada</span>
@@ -866,8 +895,8 @@
         </section>
       </main>
 
-      <!-- 3. FOOTER MÓVIL (flex-none, anclado al fondo del modal, IMPOSIBLE que se sobreponga) -->
-      <footer class="md:hidden flex-none p-3 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-between gap-3 shadow-2xl z-20">
+      <!-- 3. FOOTER MÓVIL -->
+      <footer class="md:hidden flex-none p-3 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-between gap-3 shadow-2xl z-20" :class="mode === 'page' ? 'sticky bottom-0' : ''">
         <!-- Precio y Cantidad -->
         <div class="flex items-center gap-2">
           <div class="min-w-0">
@@ -1003,6 +1032,7 @@ interface VariantDimensions {
 
 interface Product {
   id?: number | string;
+  slug?: string | null;
   title: string;
   description?: string | null;
   descriptionHtml?: string | null;
@@ -1024,6 +1054,7 @@ interface Product {
 const props = defineProps<{
   product: Product;
   initialVariantIdx?: number;
+  mode?: 'modal' | 'page';
 }>();
 
 const emit = defineEmits<{
@@ -1461,11 +1492,45 @@ const visibleDescriptionParagraphs = computed(() => {
 const cart = useCartStore();
 const quantity = ref(1);
 
+const dimensionsMmLabel = computed(() => {
+  const txt = activeVariantDimensions.value?.text || '';
+  const m = txt.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)(?:\s*[x×]\s*(\d+(?:\.\d+)?))?\s*cm/i);
+  if (m) {
+    const mm = [m[1], m[2], m[3]].filter(Boolean).map(v => Math.round(parseFloat(v!) * 10)).join(' × ');
+    return `${mm} mm (${m[0].replace(/^~/, '')})`;
+  }
+  const single = txt.match(/(\d+(?:\.\d+)?)\s*cm/i);
+  if (single) {
+    const mm = Math.round(parseFloat(single[1]) * 10);
+    return `~${mm} mm (~${single[1]} cm)`;
+  }
+  return txt || 'Estándar';
+});
+
+const weightLabel = computed(() => {
+  const g = Number(activeVariant.value?.grams) || 0;
+  return g > 0 ? `${Math.round(g)} g` : 'Estándar';
+});
+
+const materialSpecLabel = computed(() => {
+  if (selectedMaterial.value === 'PETG') return 'PETG técnico (hasta 75 °C)';
+  return 'PLA+ mate de alta rigidez';
+});
+
+const productionTimeLabel = computed(() => {
+  const h = Number(activeVariant.value?.hours) || 0;
+  if (h <= 0) return '1–2 días hábiles';
+  if (h <= 4) return '1 día hábil';
+  if (h <= 12) return '1–2 días hábiles';
+  return '2–3 días hábiles';
+});
+
 const whatsappInquiryUrl = computed(() => {
   const vName = activeVariant.value ? ` (${activeVariant.value.name})` : '';
   const matNote = selectedMaterial.value !== 'PLA' ? ` en ${selectedMaterial.value}` : '';
   const colorNote = selectedColorId.value !== 'original' ? ` en color ${selectedColorObj.value.label}` : '';
-  const shareUrl = `https://shongyi.com/bazar?p=${props.product.id}`;
+  const pathSeg = props.product.slug || props.product.id;
+  const shareUrl = `https://elrincondebrandy.com/bazar/${pathSeg}`;
   const msg = `Hola, me interesa "${props.product.title}"${vName}${matNote}${colorNote} en El Bazar (${priceLabel.value}):\n${shareUrl}\n\n¿Me podrías dar más información?`;
   return `https://wa.me/524421752026?text=${encodeURIComponent(msg)}`;
 });

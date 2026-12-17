@@ -154,6 +154,7 @@
 
         <div class="flex flex-wrap justify-center gap-6">
           <NuxtLink to="/rastreo" class="hover:text-primary transition-colors">Rastrear Pedido</NuxtLink>
+          <a href="https://arveck.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Arveck Seguros</a>
           <NuxtLink to="/privacidad" class="hover:text-primary transition-colors">Aviso de Privacidad</NuxtLink>
           <NuxtLink to="/terminos" class="hover:text-primary transition-colors">Términos y Condiciones</NuxtLink>
         </div>
@@ -183,8 +184,7 @@ const navItems = computed(() => {
     { name: 'Inicio', path: '/' },
     { name: 'El Bazar', path: '/bazar' },
     { name: 'El Estudio', path: '/estudio' },
-    { name: 'Protección', path: '/proteccion' },
-    { name: 'Task-man', path: '/taskman' },
+    { name: 'Taskman', path: 'https://shongyi.com/taskman', external: true },
   ]
   return items
 })

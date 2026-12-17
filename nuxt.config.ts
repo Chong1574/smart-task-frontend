@@ -1,11 +1,10 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-const SITE_URL = 'https://shongyi.com'
+const SITE_URL = 'https://elrincondebrandy.com'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: true,
   routeRules: {
-    '/taskman': { ssr: false },
     '/taskman/**': { ssr: false }
   },
   devtools: { enabled: true },
@@ -37,6 +36,7 @@ export default defineNuxtConfig({
   sitemap: {
     exclude: [
       '/taskman/**',
+      '/proteccion',
       '/login',
       '/register',
       '/forgot-password',
@@ -50,7 +50,8 @@ export default defineNuxtConfig({
   },
   robots: {
     disallow: [
-      '/taskman',
+      '/taskman/',
+      '/proteccion',
       '/login',
       '/register',
       '/forgot-password',
@@ -79,8 +80,8 @@ export default defineNuxtConfig({
   nitro: {
     preset: 'cloudflare-pages',
     prerender: {
-      // /bazar se excluye de prerender estático para permitir SSR dinámico de Open Graph al compartir productos (?p=...)
-      routes: ['/', '/estudio', '/proteccion', '/privacidad', '/terminos'],
+      // Rutas dinámicas y redirecciones de dominio se resuelven en edge SSR
+      routes: ['/privacidad', '/terminos'],
       crawlLinks: false
     }
   },
