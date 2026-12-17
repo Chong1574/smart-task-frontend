@@ -5,6 +5,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: true,
   routeRules: {
+    '/taskman': { ssr: true },
+    '/taskman/': { ssr: true },
     '/taskman/**': { ssr: false }
   },
   devtools: { enabled: true },
