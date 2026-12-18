@@ -1,26 +1,16 @@
-# El Rincón de Brandy
+# ShongYi — Ingeniería de Software, Automatización e IoT
 
-> Tienda online de impresión 3D multicolor y servicio de diseño e impresión personalizada en Querétaro, México.
+> Portafolio y estudio de ingeniería full-stack, automatización inteligente con Python/n8n, sistemas IoT y creador de TaskMan.
 
-El Rincón de Brandy (https://elrincondebrandy.com) es un taller y e-commerce especializado exclusivamente en manufactura aditiva física: piezas curadas en El Bazar e impresión 3D / modelado CAD bajo demanda con equipos Bambu Lab P1S + AMS (hasta 4 colores simultáneos).
+ShongYi (https://shongyi.com) es la plataforma profesional de ingeniería de software y automatización desarrollada en Querétaro, México.
 
-## Canales y Enlaces Principales
+## Productos y Proyectos Propios
 
-- [El Bazar - Catálogo de Piezas 3D](https://elrincondebrandy.com/bazar): Catálogo curado de piezas físicas de diseño, decoración, organización, escritorio, gadgets, EDC y herramientas fabricadas en PLA+ y PETG técnico.
-- [Diseño e Impresión a Medida](https://elrincondebrandy.com/#personalizado): Modelado CAD desde cero e impresión de archivos .STL, .STEP, .OBJ y .3MF (refacciones, prototipos, carcasas y regalos personalizados).
-- [Cotización 3D Directa](https://elrincondebrandy.com/#contacto): Canal directo vía WhatsApp (+52 442 175 2026) y correo electrónico (contacto@elrincondebrandy.com).
+- [TaskMan](https://shongyi.com/taskman): Plataforma de productividad personal, finanzas con cálculo Safe-to-Spend, hábitos y sincronización bidireccional con Google Calendar.
+- [El Rincón de Brandy](https://elrincondebrandy.com): Tienda online de impresión 3D multicolor y diseño CAD a medida con catálogo curado y pagos integrados.
+- [Arveck](https://arveck.com): Plataforma especializada en análisis y asesoría de seguros y protección patrimonial.
 
-## Capacidades Técnicas de Impresión 3D
+## Contacto
 
-- **Hardware Principal:** Impresoras 3D Bambu Lab P1S equipadas con sistema AMS (Automatic Material System).
-- **Multicolor:** Impresión multicromática de hasta 4 colores continuos por pieza sin pintura posterior ni uniones pegadas.
-- **Materiales Soportados:**
-  - **PLA+ Premium:** Acabado mate o satinado de alta rigidez para piezas decorativas, soportes y organizadores de interior.
-  - **PETG Técnico:** Alta tenacidad y resistencia térmica (hasta 75-80 °C) para piezas de uso exterior, automotrices o bajo esfuerzo mecánico.
-  - **TPU:** Filamento elastómero flexible para empaques, topes y fundas amortiguadas.
-  - **Resina HD:** Polimerización UV para miniaturas, joyería y piezas de detalle milimétrico.
-- **Resolución y Precisión:** Altura de capa estándar de 0.12 mm a 0.20 mm (hasta 0.08 mm en alta resolución).
-- **Cobertura Geográfica:** Taller físico en Santiago de Querétaro, Qro., con entrega local y envíos rastreables a todo México.
-
-## Para más detalles
-Consulta [https://elrincondebrandy.com/llms-full.txt](https://elrincondebrandy.com/llms-full.txt) para preguntas frecuentes detalladas, rangos de precios y especificaciones de cotización 3D.
+- Sitio web: https://shongyi.com
+- Correo: contacto@shongyi.com

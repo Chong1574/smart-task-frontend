@@ -200,7 +200,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, h } from 'vue'
 import defaultPrinters from '~/data/printers-3d.json'
-import api from '~/utils/api'
+import api from '~/utils/brandyApi'
 import { trackEvent } from '~/utils/analytics'
 
 interface Printer { id: string; brand: string; model: string; watts: number; maintenanceCost?: number; maintenanceHours?: number; custom?: boolean }

@@ -912,7 +912,7 @@ import { useAuthStore } from '~/stores/auth';
 import { useFinanceStore } from '~/stores/finance';
 import { useConfirmStore } from '~/stores/confirm';
 import { getLocalTodayStr, parseLocalDateToIso } from '~/utils/date';
-import api from '~/utils/api';
+import api from '~/utils/brandyApi';
 import { imgProxy } from '~/utils/imgProxy';
 import { SUNLU_BAMBU_COLORS, type FilamentColor } from '~/data/filament-colors';
 import { useFilamentsStore } from '~/stores/filaments';
@@ -1346,13 +1346,13 @@ const openDetails = (pedido: PedidoImpresion) => {
 };
 
 function getTrackingLink(pedido?: PedidoImpresion | null): string {
-  if (!pedido || !pedido.id) return 'https://shongyi.com/rastreo';
+  if (!pedido || !pedido.id) return 'https://elrincondebrandy.com/rastreo';
   const params = new URLSearchParams();
   params.set('id', String(pedido.id));
 
   if (pedido.trackingToken) {
     params.set('t', pedido.trackingToken);
-    return `https://shongyi.com/rastreo?${params.toString()}`;
+    return `https://elrincondebrandy.com/rastreo?${params.toString()}`;
   }
 
   const validEmail = pedido.email && !pedido.email.includes('@rincondebrandy.com') ? pedido.email : '';
@@ -1364,7 +1364,7 @@ function getTrackingLink(pedido?: PedidoImpresion | null): string {
     params.set('email', validEmail);
   }
 
-  return `https://shongyi.com/rastreo?${params.toString()}`;
+  return `https://elrincondebrandy.com/rastreo?${params.toString()}`;
 }
 
 function formatWhatsAppMessage(pedido?: PedidoImpresion | null): string {
@@ -1421,7 +1421,7 @@ function formatWhatsAppMessage(pedido?: PedidoImpresion | null): string {
 
   const trackingUrl = getTrackingLink(pedido);
 
-  return `¡Hola ${cliente}! 👋 Te compartimos los detalles de tu compra en *El Rincón de Brandy* (shongyi.com):
+  return `¡Hola ${cliente}! 👋 Te compartimos los detalles de tu compra en *El Rincón de Brandy* (elrincondebrandy.com):
 
 📦 *Pedido #${numPedido}*
 📋 *Estatus:* ${statusText}

@@ -3,12 +3,13 @@ import { Toaster } from 'vue-sonner'
 import 'vue-sonner/style.css'
 
 const route = useRoute()
-const { isShongyi, brandName, siteUrl } = useSiteBrand()
+const SITE_URL = 'https://shongyi.com'
+const defaultOgImage = `${SITE_URL}/og-cover.jpg`
 
 useHead({
   titleTemplate: (titleChunk) => {
     if (!titleChunk || titleChunk === 'undefined' || titleChunk.startsWith('undefined')) {
-      return brandName.value
+      return 'ShongYi'
     }
     if (route.path.startsWith('/taskman')) {
       return `${titleChunk} - Taskman`
@@ -18,29 +19,20 @@ useHead({
 })
 
 const isTaskmanRoute = computed(() => route.path.startsWith('/taskman'))
-const defaultOgImage = computed(() => `${siteUrl.value}/og-cover.jpg`)
 
 useSeoMeta({
   title: () => isTaskmanRoute.value
     ? 'TaskMan | Productividad, Finanzas y Operaciones'
-    : (isShongyi.value
-      ? 'ShongYi | Ingeniería de Software, Automatización e IoT'
-      : 'El Rincón de Brandy | Impresión 3D y Diseño a Medida'),
+    : 'ShongYi | Ingeniería de Software, Automatización e IoT',
   description: () => isTaskmanRoute.value
     ? 'Plataforma de productividad personal, finanzas Safe-to-Spend, hábitos y sincronización con Google Calendar.'
-    : (isShongyi.value
-      ? 'Ingeniería de software full-stack, automatización con Python y n8n, sistemas IoT y plataformas SaaS a medida.'
-      : 'Tienda online de impresión 3D multicolor y diseño personalizado en Querétaro con envíos a todo México.'),
+    : 'Ingeniería de software full-stack, automatización con Python y n8n, sistemas IoT y plataformas SaaS a medida.',
   ogTitle: () => isTaskmanRoute.value
     ? 'TaskMan | Productividad y Finanzas'
-    : (isShongyi.value
-      ? 'ShongYi | Ingeniería de Software, Automatización e IoT'
-      : 'El Rincón de Brandy | Impresión 3D y Diseño a Medida'),
+    : 'ShongYi | Ingeniería de Software, Automatización e IoT',
   ogDescription: () => isTaskmanRoute.value
     ? 'Productividad inteligente, agenda automática y control financiero.'
-    : (isShongyi.value
-      ? 'Desarrollo full-stack, automatización, control IoT y portafolio de productos digitales.'
-      : 'Piezas impresas en 3D con precisión Bambu Lab y modelado CAD a medida.'),
+    : 'Desarrollo full-stack, automatización, control IoT y portafolio de productos digitales.',
   ogImage: defaultOgImage,
   ogImageSecureUrl: defaultOgImage,
   ogImageType: 'image/jpeg',
@@ -49,14 +41,10 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
   twitterTitle: () => isTaskmanRoute.value
     ? 'TaskMan | Productividad y Finanzas'
-    : (isShongyi.value
-      ? 'ShongYi | Ingeniería de Software, Automatización e IoT'
-      : 'El Rincón de Brandy | Impresión 3D y Diseño a Medida'),
+    : 'ShongYi | Ingeniería de Software, Automatización e IoT',
   twitterDescription: () => isTaskmanRoute.value
     ? 'Productividad inteligente, agenda automática y control financiero.'
-    : (isShongyi.value
-      ? 'Ingeniería de software, automatización e IoT.'
-      : 'Piezas impresas en 3D y diseño personalizado.'),
+    : 'Ingeniería de software, automatización e IoT.',
   twitterImage: defaultOgImage
 })
 </script>

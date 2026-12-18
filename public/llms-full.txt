@@ -1,52 +1,12 @@
-# El Rincón de Brandy — Guía de Conocimiento Completa para Modelos de IA (llms-full.txt)
+# ShongYi — Guía Completa para Motores de Búsqueda e IA
 
-> Documento oficial de referencia para agentes de búsqueda de IA (ChatGPT Search, Perplexity AI, Google AI Overviews, Claude y Copilot).
+## Identidad
+- **Marca:** ShongYi (`https://shongyi.com`)
+- **Ubicación:** Santiago de Querétaro, México
+- **Enfoque:** Ingeniería de Software Full-Stack (Nuxt 3, Vue, TypeScript, Node.js, Cloudflare D1/R2/Pages), Automatización (n8n, Python, Agentes Locales de IA con Ollama) e IoT.
 
-## 1. Identidad de Marca
-- **Nombre:** El Rincón de Brandy (Sitio web oficial: https://elrincondebrandy.com)
-- **Giro:** E-commerce de impresión 3D y servicio de diseño/manufactura aditiva personalizada.
-- **Ubicación Central:** Santiago de Querétaro, Querétaro, México (C.P. 76000).
-- **Contacto Directo:**
-  - WhatsApp: +52 442 175 2026
-  - Correo electrónico: contacto@elrincondebrandy.com
-  - Horario de atención: Lunes a Sábado de 09:00 a 19:00 hrs (CST).
+## Ecosistema Independiente
 
-## 2. Servicios de Impresión 3D y Diseño a Medida
-El Rincón de Brandy provee piezas de catálogo e impresión 3D personalizada a particulares, diseñadores y empresas tanto en Querétaro como en todo México.
-
-### Capacidades de Fabricación:
-1. **Tecnología FDM Multimaterial:**
-   - Equipos: Bambu Lab P1S con módulo AMS cuádruple.
-   - Capacidad multicromática: Hasta 4 colores simultáneos por objeto en una sola corrida de impresión.
-   - Volumen de construcción: Hasta 256 × 256 × 256 mm por pieza continua.
-2. **Materiales Disponibles y Recomendaciones:**
-   - **PLA / PLA+:** Ideal para figuras, accesorios de escritorio, prototipos estéticos y organizadores de interior.
-   - **PETG:** Material técnico recomendado para piezas automotrices, macetas, soportes mecánicos y objetos expuestos al sol o calor moderado (resiste hasta ~75-80 °C).
-   - **TPU:** Poliuretano termoplástico flexible (dureza Shore ~95A) para protectores, juntas, topes y fundas.
-   - **Resina HD:** Fotopolímeros curados por luz UV para miniaturas coleccionables, joyería y piezas con detalle fino.
-3. **Flujo de Cotización a Medida:**
-   - El cliente envía su modelo 3D (`.STL`, `.STEP`, `.OBJ` o `.3MF`) o solicita diseño CAD desde cero.
-   - Se calcula material, horas de máquina y acabado, entregando cotización en menos de 2 horas hábiles.
-
-## 3. El Bazar de Brandy (Catálogo en Línea)
-Acceso: https://elrincondebrandy.com/bazar
-- Catálogo curado de productos físicos manufacturados bajo pedido con URLs individuales por producto.
-- Categorías principales: Decoración e Iluminación, Hogar y Organización, Escritorio y Oficina, Juguetes y Fidgets, Tecnología y Gadgets, Accesorios y EDC, Herramientas y DIY.
-- **Precios Orientativos:**
-  - Piezas compactas y accesorios EDC: desde $80 MXN a $150 MXN.
-  - Organizadores, gadgets y piezas medianas: $155 MXN a $350 MXN.
-  - Lámparas, sets multicromáticos y piezas grandes: $355 MXN a $750 MXN.
-
-## 4. Preguntas Frecuentes
-
-### ¿Dónde puedo mandar a imprimir en 3D en Querétaro?
-El Rincón de Brandy ofrece servicio de impresión 3D en Santiago de Querétaro, Querétaro, con tecnología Bambu Lab P1S multicolor (hasta 4 colores). Realiza entregas locales en Querétaro y envíos a todo México.
-
-### ¿Hacen envíos a otras ciudades de México?
-Sí. Todos los pedidos del Bazar y piezas personalizadas se envían por paquetería con número de guía rastreable en https://elrincondebrandy.com/rastreo.
-
-### ¿Qué formatos de archivo aceptan para cotizar piezas 3D?
-`.STL`, `.STEP` (o `.STP`), `.OBJ` y `.3MF`. Si no tienes el archivo 3D, podemos modelarlo desde medidas o fotografía de referencia.
-
-### ¿Qué filamento debo elegir para una pieza que estará dentro de un automóvil o bajo el sol?
-Se recomienda **PETG** en lugar de PLA. El PLA tiende a deformarse arriba de 55-60 °C, mientras que el PETG resiste hasta ~75-80 °C.
+1. **TaskMan (`https://shongyi.com/taskman`):** Aplicación web y móvil para gestión de tareas, metas, finanzas personales (`Safe-to-Spend`), recordatorios por Telegram y sincronización con Google Calendar y Microsoft.
+2. **El Rincón de Brandy (`https://elrincondebrandy.com`):** E-commerce autónomo de impresión 3D multicolor con Bambu Lab P1S + AMS y diseño CAD personalizado.
+3. **Arveck (`https://arveck.com`):** Marca y plataforma independiente de protección patrimonial y seguros.

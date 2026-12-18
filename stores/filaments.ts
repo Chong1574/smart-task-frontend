@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import api from '../utils/api';
+import api from '../utils/brandyApi';
 import { SUNLU_BAMBU_COLORS, type FilamentColor, getMaxCostForMaterial } from '../data/filament-colors';
 import { toast } from 'vue-sonner';
 

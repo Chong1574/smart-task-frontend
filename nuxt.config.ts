@@ -1,5 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-const SITE_URL = 'https://elrincondebrandy.com'
+const SITE_URL = 'https://shongyi.com'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -33,7 +33,7 @@ export default defineNuxtConfig({
   },
   site: {
     url: SITE_URL,
-    name: 'El Rincón de Brandy'
+    name: 'ShongYi'
   },
   sitemap: {
     exclude: [
@@ -46,9 +46,6 @@ export default defineNuxtConfig({
       '/auth-callback',
       '/checkout',
       '/rastreo'
-    ],
-    sources: [
-      '/api/__sitemap__/urls'
     ]
   },
   robots: {
@@ -98,7 +95,7 @@ export default defineNuxtConfig({
         { rel: 'help', href: '/llms.txt', type: 'text/plain', title: 'LLM Knowledge Base' }
       ],
       meta: [
-        { property: 'og:site_name', content: 'El Rincón de Brandy' },
+        { property: 'og:site_name', content: 'ShongYi' },
         { property: 'og:type', content: 'website' }
       ],
       script: []

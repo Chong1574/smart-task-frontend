@@ -34,7 +34,7 @@ export const setMemoryToken = (token: string | null) => {
 
 export const getMemoryToken = () => (typeof window === 'undefined' ? null : memoryToken);
 
-const readTokenAsync = async (): Promise<string | null> => {
+export const readTokenAsync = async (): Promise<string | null> => {
     if (typeof window === 'undefined') return null;
     if (memoryToken) return memoryToken;
 

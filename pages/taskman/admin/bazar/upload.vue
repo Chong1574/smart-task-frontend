@@ -82,7 +82,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '~/stores/auth';
-import api from '~/utils/api';
+import api from '~/utils/brandyApi';
 import { useR2Upload } from '~/composables/useR2Upload';
 
 definePageMeta({ layout: 'taskman' });
@@ -185,7 +185,7 @@ async function submit() {
       fileKey: file.key,
       fileToken: file.token,
     });
-    router.push(`/bazar?highlight=${data.product.id}`);
+    router.push('/taskman/admin/bazar');
   } catch (e: any) {
     errorMsg.value = e.response?.data?.error || e.message || 'Error al publicar';
   } finally {

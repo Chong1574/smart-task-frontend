@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import api from '~/utils/api';
+import api from '~/utils/brandyApi';
 
 export function useR2Upload() {
     const progress = ref(0);
