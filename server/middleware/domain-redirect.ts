@@ -28,10 +28,19 @@ export default defineEventHandler((event) => {
     return sendRedirect(event, 'https://arveck.com', 301);
   }
 
+  if (pathname === '/estudio' || pathname.startsWith('/estudio/')) {
+    return sendRedirect(event, 'https://shongyi.com/#laboratorio', 301);
+  }
+
   if (host === 'www.elrincondebrandy.com') {
     return sendRedirect(event, `https://elrincondebrandy.com${url}`, 301);
   }
 
+  if (host === 'www.shongyi.com') {
+    return sendRedirect(event, `https://shongyi.com${url}`, 301);
+  }
+
+  // elrincondebrandy.com: 100% pure 3D e-commerce & custom 3D design
   if (host === 'elrincondebrandy.com') {
     if (pathname === '/taskman' || pathname.startsWith('/taskman/')) {
       return sendRedirect(event, `https://shongyi.com${url}`, 301);
@@ -39,24 +48,19 @@ export default defineEventHandler((event) => {
     return;
   }
 
-  if (host === 'shongyi.com' || host === 'www.shongyi.com') {
-    const keepOnShongyi =
-      pathname === '/taskman' ||
-      pathname.startsWith('/taskman/') ||
-      pathname === '/login' ||
-      pathname === '/register' ||
-      pathname === '/forgot-password' ||
-      pathname === '/auth-callback' ||
-      pathname === '/privacidad' ||
-      pathname === '/terminos';
-
-    if (keepOnShongyi) {
-      if (host === 'www.shongyi.com') {
-        return sendRedirect(event, `https://shongyi.com${url}`, 301);
-      }
-      return;
+  // shongyi.com: Engineering card, portfolio, and Taskman.
+  // Redirect 3D store paths to elrincondebrandy.com preserving SEO & deep links.
+  if (host === 'shongyi.com') {
+    if (
+      pathname === '/bazar' ||
+      pathname.startsWith('/bazar/') ||
+      pathname === '/checkout' ||
+      pathname.startsWith('/checkout/') ||
+      pathname === '/rastreo' ||
+      pathname.startsWith('/rastreo/')
+    ) {
+      return sendRedirect(event, `https://elrincondebrandy.com${url}`, 301);
     }
-
-    return sendRedirect(event, `https://elrincondebrandy.com${url}`, 301);
+    return;
   }
 });

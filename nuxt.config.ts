@@ -38,6 +38,7 @@ export default defineNuxtConfig({
   sitemap: {
     exclude: [
       '/taskman/**',
+      '/estudio',
       '/proteccion',
       '/login',
       '/register',

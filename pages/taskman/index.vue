@@ -229,7 +229,7 @@
         <div class="flex items-center gap-3">
           <span class="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-bold">✓</span>
           <span class="font-serif text-xl font-bold tracking-tight">Taskman</span>
-          <span class="hidden sm:inline-block text-xs text-muted-foreground">por El Rincón de Brandy</span>
+          <span class="hidden sm:inline-block text-xs text-muted-foreground">por ShongYi</span>
         </div>
         <div class="flex items-center gap-3">
           <NuxtLink to="/login" class="text-sm font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors">
@@ -297,11 +297,11 @@
 
     <footer class="border-t border-border/40 py-8 px-4 text-center text-xs text-muted-foreground">
       <div class="container max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p>© 2026 Taskman · Desarrollado por <a href="https://elrincondebrandy.com" class="text-primary hover:underline font-medium">El Rincón de Brandy</a></p>
+        <p>© 2026 Taskman · Desarrollado por <a href="https://shongyi.com" class="text-primary hover:underline font-medium">ShongYi</a></p>
         <div class="flex items-center gap-5">
+          <NuxtLink to="/" class="hover:text-foreground">Portafolio ShongYi</NuxtLink>
           <NuxtLink to="/privacidad" class="hover:text-foreground">Privacidad</NuxtLink>
           <NuxtLink to="/terminos" class="hover:text-foreground">Términos</NuxtLink>
-          <a href="https://elrincondebrandy.com/bazar" class="hover:text-foreground">Ir al Bazar 3D</a>
         </div>
       </div>
     </footer>
@@ -319,7 +319,7 @@ import { getLocalTodayStr } from '~/utils/date'
 import { onMounted, computed, ref } from 'vue'
 
 useSeoMeta({
-  title: 'Taskman — Productividad, Hábitos, Finanzas y Google Calendar | El Rincón de Brandy',
+  title: 'Taskman — Productividad, Hábitos, Finanzas y Google Calendar | ShongYi',
   description: 'Organiza tus proyectos, hábitos diarios, patrimonio y bloques de enfoque con sincronización hacia Google Calendar en Taskman.',
   ogTitle: 'Taskman — Tu Centro de Control Personal y Financiero',
   ogDescription: 'Productividad gamificada, control de gastos Safe-to-Spend, rachas de hábitos y sincronización con Google Calendar.',
@@ -350,8 +350,8 @@ useHead({
       },
       publisher: {
         '@type': 'Organization',
-        name: 'El Rincón de Brandy',
-        url: 'https://elrincondebrandy.com'
+        name: 'ShongYi',
+        url: 'https://shongyi.com'
       }
     })
   }]

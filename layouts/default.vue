@@ -3,14 +3,24 @@
     <!-- Header flotante minimalista -->
     <header class="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
       <div class="container flex h-20 items-center justify-between">
-        
-        <!-- Izquierda: Logo y Nombre -->
+
+        <!-- Izquierda: Logo y Nombre según dominio -->
         <div class="flex items-center gap-3">
           <NuxtLink to="/" class="flex items-center gap-3 group transition-opacity hover:opacity-80">
-            <!-- Icono simplificado (Reemplazando image_1.png temporalmente con SVG estilo brote) -->
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#logo-gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sprout">
+            <svg v-if="isShongyi" xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="url(#logo-gradient-sy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <defs>
-                <linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <linearGradient id="logo-gradient-sy" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#E07A5F" />
+                  <stop offset="100%" stop-color="#3B2C23" />
+                </linearGradient>
+              </defs>
+              <path d="m18 16 4-4-4-4"/>
+              <path d="m6 8-4 4 4 4"/>
+              <path d="m14.5 4-5 16"/>
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#logo-gradient-rb)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sprout">
+              <defs>
+                <linearGradient id="logo-gradient-rb" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#E07A5F" />
                   <stop offset="100%" stop-color="#3B2C23" />
                 </linearGradient>
@@ -20,58 +30,57 @@
               <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
               <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>
             </svg>
-            <span class="font-serif text-2xl font-semibold tracking-tight text-foreground">El Rincón de Brandy</span>
+            <span class="font-serif text-2xl font-semibold tracking-tight text-foreground">
+              {{ isShongyi ? 'ShongYi' : 'El Rincón de Brandy' }}
+            </span>
           </NuxtLink>
         </div>
 
         <!-- Centro: Navegación -->
         <nav class="hidden md:flex items-center gap-8">
-          <NuxtLink 
-            v-for="item in navItems" 
+          <NuxtLink
+            v-for="item in navItems"
             :key="item.path"
             :to="item.path"
-            :target="item.external ? '_blank' : undefined"
-            :rel="item.external ? 'noopener noreferrer' : undefined"
             class="text-sm font-medium tracking-wide transition-colors hover:text-primary relative group"
             active-class="text-primary font-semibold"
           >
             {{ item.name }}
-            <span class="absolute -bottom-1 left-0 w-0 h-[2px] bg-primary transition-all duration-300 group-hover:w-full" :class="{ 'w-full': $route.path === item.path && !item.external }"></span>
+            <span class="absolute -bottom-1 left-0 w-0 h-[2px] bg-primary transition-all duration-300 group-hover:w-full" :class="{ 'w-full': $route.path === item.path }"></span>
           </NuxtLink>
         </nav>
 
         <!-- Derecha: CTA -->
         <div class="flex items-center gap-4">
-          
-          <!-- Rastrear Pedido -->
+          <!-- Rastrear Pedido + Carrito solo en El Rincón de Brandy -->
+          <template v-if="isBrandy">
+            <NuxtLink
+              to="/rastreo"
+              class="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-colors flex items-center justify-center"
+              title="Rastrear mi Pedido"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </NuxtLink>
+
+            <button
+              v-if="cartStore.totalItems > 0"
+              @click="cartStore.openCart()"
+              class="relative p-2 rounded-full hover:bg-accent transition-colors flex items-center justify-center"
+              aria-label="Abrir carrito"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="absolute 0 top-0 right-0 translate-x-1/4 -translate-y-1/4 bg-destructive text-destructive-foreground text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                {{ cartStore.totalItems }}
+              </span>
+            </button>
+          </template>
+
           <NuxtLink
-            to="/rastreo"
-            class="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-colors flex items-center justify-center"
-            title="Rastrear mi Pedido"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-          </NuxtLink>
-
-          <!-- Cart Icon -->
-          <button
-            v-if="cartStore.totalItems > 0"
-            @click="cartStore.openCart()"
-            class="relative p-2 rounded-full hover:bg-accent transition-colors flex items-center justify-center"
-            aria-label="Abrir carrito"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-            <span class="absolute 0 top-0 right-0 translate-x-1/4 -translate-y-1/4 bg-destructive text-destructive-foreground text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-              {{ cartStore.totalItems }}
-            </span>
-          </button>
-
-
-          <NuxtLink 
             to="/#contacto"
             @click="trackProjectContactIntent('header_cta')"
             class="hidden lg:inline-flex items-center justify-center rounded-full border border-primary text-primary px-6 py-2.5 text-sm font-medium transition-all hover:bg-gradient-to-tr hover:from-[#F2A65A] hover:to-[#E07A5F] hover:text-white hover:border-transparent hover:shadow-lg hover:shadow-primary/20"
           >
-            Empezar un Proyecto
+            {{ isShongyi ? 'Contactar' : 'Cotizar Pieza 3D' }}
           </NuxtLink>
 
           <!-- Botón menú móvil -->
@@ -94,8 +103,6 @@
             v-for="item in navItems"
             :key="item.path"
             :to="item.path"
-            :target="item.external ? '_blank' : undefined"
-            :rel="item.external ? 'noopener noreferrer' : undefined"
             class="px-2 py-3 text-base font-medium rounded-lg hover:bg-accent hover:text-primary transition-colors"
             active-class="text-primary font-semibold"
             @click="mobileMenuOpen = false"
@@ -107,7 +114,7 @@
             class="mt-2 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium"
             @click="trackProjectContactIntent('header_cta_mobile'); mobileMenuOpen = false"
           >
-            Empezar un Proyecto
+            {{ isShongyi ? 'Contactar' : 'Cotizar Pieza 3D' }}
           </NuxtLink>
         </div>
       </nav>
@@ -118,11 +125,22 @@
       <slot />
     </main>
 
-    <!-- Footer minimalista -->
+    <!-- Footer según dominio -->
     <footer class="border-t border-border/40 py-12 mt-20">
-      <div class="container flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
+      <div v-if="isShongyi" class="container flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
+        <p>© 2026 ShongYi · Ingeniería de Software, Automatización e IoT.</p>
+        <div class="flex flex-wrap justify-center gap-6">
+          <NuxtLink to="/taskman" class="hover:text-primary transition-colors">Taskman</NuxtLink>
+          <a href="https://elrincondebrandy.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">El Rincón de Brandy</a>
+          <a href="https://arveck.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Arveck</a>
+          <NuxtLink to="/privacidad" class="hover:text-primary transition-colors">Privacidad</NuxtLink>
+          <NuxtLink to="/terminos" class="hover:text-primary transition-colors">Términos</NuxtLink>
+        </div>
+      </div>
+
+      <div v-else class="container flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
         <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
-          <p>© 2026 El Rincón de Brandy. La semilla de tu idea.</p>
+          <p>© 2026 El Rincón de Brandy. Impresión 3D y diseño a medida en Querétaro.</p>
         </div>
 
         <!-- Redes Sociales Oficiales -->
@@ -153,43 +171,45 @@
         </div>
 
         <div class="flex flex-wrap justify-center gap-6">
+          <NuxtLink to="/bazar" class="hover:text-primary transition-colors">El Bazar</NuxtLink>
           <NuxtLink to="/rastreo" class="hover:text-primary transition-colors">Rastrear Pedido</NuxtLink>
-          <a href="https://arveck.com" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors">Arveck Seguros</a>
           <NuxtLink to="/privacidad" class="hover:text-primary transition-colors">Aviso de Privacidad</NuxtLink>
           <NuxtLink to="/terminos" class="hover:text-primary transition-colors">Términos y Condiciones</NuxtLink>
         </div>
       </div>
     </footer>
 
-    <CartDrawer />
+    <CartDrawer v-if="isBrandy" />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import CartDrawer from '~/components/CartDrawer.vue'
 import { trackProjectContactIntent, trackSocialClick } from '~/utils/analytics'
 
-const authStore = useAuthStore()
 const cartStore = useCartStore()
 const route = useRoute()
+const { isShongyi, isBrandy } = useSiteBrand()
 
 const mobileMenuOpen = ref(false)
 watch(() => route.fullPath, () => { mobileMenuOpen.value = false })
 
 const navItems = computed(() => {
-  const items = [
+  if (isShongyi.value) {
+    return [
+      { name: 'Inicio', path: '/' },
+      { name: 'Servicios', path: '/#servicios' },
+      { name: 'Portafolio', path: '/#portafolio' },
+      { name: 'Laboratorio', path: '/#laboratorio' },
+      { name: 'Taskman', path: '/taskman' },
+    ]
+  }
+  return [
     { name: 'Inicio', path: '/' },
     { name: 'El Bazar', path: '/bazar' },
-    { name: 'El Estudio', path: '/estudio' },
-    { name: 'Taskman', path: 'https://shongyi.com/taskman', external: true },
+    { name: 'Diseño a Medida', path: '/#personalizado' },
   ]
-  return items
 })
 </script>
-
-<style scoped>
-/* Transiciones suaves y vibes */
-</style>
