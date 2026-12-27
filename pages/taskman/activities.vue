@@ -5,9 +5,28 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 class="text-3xl font-serif font-bold">Actividades</h1>
-          <p class="text-muted-foreground">Gestiona tus tareas o deja que la Ruleta decida por ti.</p>
+          <p class="text-muted-foreground">Gestiona tus tareas, arrastra bloques en el Timeline o gira la Ruleta.</p>
         </div>
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex gap-2 flex-wrap items-center">
+          <!-- Switch Lista | Timeline -->
+          <div class="inline-flex rounded-xl bg-secondary/50 p-1 border border-border/50">
+            <button
+              type="button"
+              @click="viewMode = 'list'"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              :class="viewMode === 'list' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'"
+            >
+              Lista
+            </button>
+            <button
+              type="button"
+              @click="viewMode = 'timeline'"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              :class="viewMode === 'timeline' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'"
+            >
+              Timeline
+            </button>
+          </div>
           <button v-if="!authStore.hasCalendarConnected" @click="connectGoogleCalendar" class="bg-card hover:bg-secondary/70 text-foreground border border-border/60 px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm shadow-xs">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
             Conectar Calendario
@@ -104,8 +123,11 @@
         </div>
       </div>
 
+      <!-- Vista Timeline interactiva -->
+      <TaskTimeline v-if="viewMode === 'timeline'" />
+
       <!-- Lista de Tareas Normal -->
-      <div class="bg-card border border-border/40 rounded-3xl overflow-hidden shadow-sm">
+      <div v-else class="bg-card border border-border/40 rounded-3xl overflow-hidden shadow-sm">
         
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border/40 px-6 pt-4 gap-4 pb-2">
           <div class="flex gap-4 overflow-x-auto">
@@ -275,6 +297,23 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Presupuesto ($)</label>
+              <input v-model.number="newTask.budget" type="number" min="0" step="0.01" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" placeholder="0" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Costo real ($)</label>
+              <input v-model.number="newTask.finalCost" type="number" min="0" step="0.01" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" placeholder="0" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Depende de otra tarea (Opcional)</label>
+            <select v-model="newTask.dependsOnTaskId" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow">
+              <option :value="null">Sin dependencia</option>
+              <option v-for="t in dependencyCandidates" :key="t.id" :value="t.id">{{ t.title }}</option>
+            </select>
+          </div>
           <label class="flex items-center gap-3 p-3 border border-border/50 rounded-xl cursor-pointer hover:bg-secondary/20 transition-colors mt-2">
             <input v-model="newTask.auto_distribute" type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" />
             <div class="flex flex-col">
@@ -296,18 +335,24 @@
 definePageMeta({ layout: 'taskman' })
 
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { Calendar, Clock, Sparkles } from 'lucide-vue-next'
 import { useTaskStore, type Task } from '~/stores/tasks'
 import { useAuthStore } from '~/stores/auth'
 import api from '~/utils/api'
 
+const route = useRoute()
 const taskStore = useTaskStore()
 const authStore = useAuthStore()
+const viewMode = ref<'list' | 'timeline'>('list')
 
 onMounted(() => {
   taskStore.fetchTasks()
   taskStore.fetchProjects()
+
+  if (route.query.view === 'timeline') viewMode.value = 'timeline'
+  if (route.query.action === 'new') openNewTask()
 
   // Manejar resultado del callback de calendario (#calendar=connected|failed)
   if (typeof window !== 'undefined') {
@@ -346,6 +391,9 @@ const displayedTasks = computed(() => {
 })
 
 const activeProjects = computed(() => taskStore.projects.filter(p => p.status === 'active'))
+const dependencyCandidates = computed(() =>
+  taskStore.tasks.filter(t => t.id && t.id !== editingTaskId.value && t.status !== 'completed')
+)
 
 const showRoulette = ref(false)
 const selectedTask = ref<Task | null>(null)
@@ -386,6 +434,9 @@ const openNewTask = () => {
     category: '',
     duration_minutes: 30,
     priority: 'medium',
+    budget: 0,
+    finalCost: 0,
+    dependsOnTaskId: null,
     auto_distribute: true,
     status: 'pending'
   }
@@ -405,6 +456,9 @@ const openEditTask = (task: Task) => {
     duration_minutes: task.duration_minutes || 30,
     priority: task.priority || 'medium',
     projectId: task.projectId,
+    budget: task.budget ?? 0,
+    finalCost: task.finalCost ?? 0,
+    dependsOnTaskId: task.dependsOnTaskId ?? null,
     auto_distribute: task.auto_distribute ?? false,
     status: task.status
   }
@@ -431,8 +485,8 @@ const submitTask = async () => {
 
   let ok: boolean;
   if (isEditingTask.value && editingTaskId.value) {
-    const { title, status, category, priority, description, deadline, budget, projectId, goalId, auto_distribute, duration_minutes } = payload;
-    ok = await taskStore.updateTask(editingTaskId.value, { title, status, category, priority, description, deadline, budget, projectId, goalId, auto_distribute, duration_minutes });
+    const { title, status, category, priority, description, deadline, budget, finalCost, projectId, goalId, dependsOnTaskId, auto_distribute, duration_minutes } = payload;
+    ok = await taskStore.updateTask(editingTaskId.value, { title, status, category, priority, description, deadline, budget, finalCost, projectId, goalId, dependsOnTaskId, auto_distribute, duration_minutes });
   } else {
     ok = await taskStore.addTask(payload as Task);
   }
@@ -446,6 +500,9 @@ const submitTask = async () => {
     category: '',
     duration_minutes: 30,
     priority: 'medium',
+    budget: 0,
+    finalCost: 0,
+    dependsOnTaskId: null,
     auto_distribute: true,
     status: 'pending'
   }

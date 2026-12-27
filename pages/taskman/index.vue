@@ -115,6 +115,9 @@
         </NuxtLink>
       </div>
 
+      <!-- Vacía tu cabeza (Brain Dump) -->
+      <BrainDumpCard />
+
       <!-- Dashboard Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
@@ -218,6 +221,13 @@
           </div>
 
         </div>
+      </div>
+    </div>
+    <!-- Modal rápido Brain Dump (desde Ctrl+K) -->
+    <div v-if="showBrainDumpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" @click.self="showBrainDumpModal = false">
+      <div class="w-full max-w-xl relative">
+        <button type="button" @click="showBrainDumpModal = false" class="absolute top-4 right-4 z-10 text-muted-foreground hover:text-foreground">✕</button>
+        <BrainDumpCard @applied="showBrainDumpModal = false" />
       </div>
     </div>
   </NuxtLayout>
@@ -358,10 +368,12 @@ useHead({
 })
 
 const router = useRouter()
+const route = useRoute()
 const taskStore = useTaskStore()
 const authStore = useAuthStore()
 const financeStore = useFinanceStore()
 const showDashboard = ref(false)
+const showBrainDumpModal = ref(false)
 
 const userName = computed(() => {
   // Solo primer nombre; sin fallback al prefijo del email (esa es la causa de "bernalchong").
@@ -374,6 +386,7 @@ onMounted(async () => {
   await authStore.init()
   if (!authStore.token) return
   showDashboard.value = true
+  if (route.query.action === 'braindump') showBrainDumpModal.value = true
   await Promise.all([
     taskStore.fetchTasks(),
     taskStore.fetchProjects(),

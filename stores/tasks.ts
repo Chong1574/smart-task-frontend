@@ -15,9 +15,13 @@ export interface Task {
     description?: string;
     status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
     budget?: number;
+    finalCost?: number;
     priority?: 'high' | 'medium' | 'low';
-    projectId?: number;
-    goalId?: number;
+    projectId?: number | null;
+    goalId?: number | null;
+    dependsOnTaskId?: number | null;
+    createdAt?: string;
+    updatedAt?: string;
     blocks?: any[];
 }
 
@@ -30,6 +34,8 @@ const normalizeTask = (t: any): Task => {
         duration_minutes: durationMinutes,
         autoDistribute,
         auto_distribute: autoDistribute,
+        finalCost: Number(t.finalCost ?? 0),
+        budget: Number(t.budget ?? 0),
     };
 };
 
@@ -46,6 +52,10 @@ export interface Goal {
     id?: number;
     name: string;
     description?: string | null;
+    domain?: 'work' | 'life';
+    targetValue?: number | null;
+    currentValue?: number;
+    unit?: string | null;
     deadline?: string | null;
     status: 'active' | 'achieved' | 'abandoned';
     tasks?: Task[];
@@ -56,8 +66,11 @@ export interface Habit {
     id?: number;
     name: string;
     description?: string;
-    frequency: 'daily' | 'weekly' | 'custom';
-    status: 'active' | 'archived';
+    frequency: 'daily' | 'weekly' | 'custom' | 'DAILY' | 'WEEKLY' | 'CUSTOM';
+    domain?: 'work' | 'life';
+    targetValue?: number;
+    unit?: string | null;
+    status?: 'active' | 'archived';
     goalId?: number | null;
     logs?: HabitLog[];
 }
@@ -65,7 +78,39 @@ export interface Habit {
 export interface HabitLog {
     id?: number;
     habitId: number;
-    completedAt: string;
+    completedAt?: string;
+    date?: string;
+    status?: string;
+    value?: number;
+}
+
+export interface DailyCheckin {
+    id?: number;
+    date: string;
+    sleepHours?: number | null;
+    mood?: 'soleado' | 'despejado' | 'nublado' | 'lluvia' | 'tormenta' | null;
+    energy?: number | null;
+    notes?: string | null;
+}
+
+export interface LifeScores {
+    cuerpo: number;
+    mente: number;
+    familia: number;
+    pareja: number;
+    amigos: number;
+    trabajo: number;
+    dinero: number;
+    descanso: number;
+}
+
+export interface LifeAssessment {
+    id?: number;
+    date: string;
+    scores: LifeScores;
+    average?: number;
+    notes?: string | null;
+    createdAt?: string;
 }
 
 let pendingOps = 0;
@@ -81,6 +126,8 @@ export const useTaskStore = defineStore('tasks', {
         projects: [] as Project[],
         goals: [] as Goal[],
         habits: [] as Habit[],
+        checkins: [] as DailyCheckin[],
+        lifeAssessments: [] as LifeAssessment[],
         loading: false,
         error: null as string | null
     }),
@@ -272,7 +319,7 @@ export const useTaskStore = defineStore('tasks', {
             }
         },
 
-        async addGoal(newGoal: Pick<Goal, 'name' | 'description' | 'deadline' | 'status'>) {
+        async addGoal(newGoal: Pick<Goal, 'name' | 'description' | 'deadline' | 'status' | 'domain' | 'targetValue' | 'currentValue' | 'unit'>) {
             try {
                 const res = await api.post('/goals', newGoal);
                 if (res.data.success) {
@@ -289,7 +336,7 @@ export const useTaskStore = defineStore('tasks', {
             }
         },
 
-        async updateGoal(id: number, updates: Partial<Pick<Goal, 'name' | 'description' | 'deadline' | 'status'>>) {
+        async updateGoal(id: number, updates: Partial<Pick<Goal, 'name' | 'description' | 'deadline' | 'status' | 'domain' | 'targetValue' | 'currentValue' | 'unit'>>) {
             try {
                 const res = await api.put(`/goals/${id}`, updates);
                 if (res.data.success) {
@@ -324,10 +371,11 @@ export const useTaskStore = defineStore('tasks', {
         },
 
         // --- Habits ---
-        async fetchHabits() {
+        async fetchHabits(range?: 'month' | 'year') {
             trackLoading(this, 1);
             try {
-                const res = await api.get('/habits');
+                const url = range === 'year' ? '/habits?range=year' : '/habits';
+                const res = await api.get(url);
                 if (res.data.success) {
                     this.habits = res.data.data;
                 }
@@ -340,15 +388,41 @@ export const useTaskStore = defineStore('tasks', {
 
         async addHabit(newHabit: Habit) {
             try {
-                const res = await api.post('/habits', newHabit);
+                const payload = {
+                    ...newHabit,
+                    frequency: newHabit.frequency ? String(newHabit.frequency).toUpperCase() : 'DAILY',
+                    targetValue: Number(newHabit.targetValue ?? 1) || 1,
+                };
+                const res = await api.post('/habits', payload);
                 if (res.data.success) {
                     await this.fetchHabits();
                     return true;
                 }
+                toast.error(res.data.message || 'No se pudo crear el hábito');
                 return false;
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Error adding habit:", err);
+                toast.error(err.response?.data?.message || 'No se pudo crear el hábito');
                 return false;
+            }
+        },
+
+        async logHabitDelta(habitId: number, delta: number, dateStr?: string) {
+            const localDateStr = dateStr || getLocalTodayStr();
+            try {
+                const res = await api.post(`/habits/${habitId}/log`, {
+                    date: localDateStr,
+                    delta
+                });
+                if (res.data.success) {
+                    await this.fetchHabits();
+                    return res.data.data;
+                }
+                return null;
+            } catch (err: any) {
+                console.error("Error logging habit delta:", err);
+                toast.error(err.response?.data?.message || 'Error al registrar avance del hábito');
+                return null;
             }
         },
 
@@ -429,6 +503,126 @@ export const useTaskStore = defineStore('tasks', {
                 }
             } catch (err) {
                 console.error("Error deleting habit:", err);
+            }
+        },
+
+        // --- Task Blocks (Timeline) ---
+        async createTaskBlock(taskId: number, start: string, end: string) {
+            try {
+                const res = await api.post(`/tasks/${taskId}/blocks`, { start, end });
+                if (res.data.success && res.data.data) {
+                    const task = this.tasks.find(t => t.id === taskId);
+                    if (task) {
+                        if (!task.blocks) task.blocks = [];
+                        task.blocks.push(res.data.data);
+                    }
+                    return res.data.data;
+                }
+                toast.error(res.data.message || 'No se pudo agendar el bloque');
+                return null;
+            } catch (err: any) {
+                console.error("Error creating task block:", err);
+                toast.error(err.response?.data?.message || 'No se pudo agendar el bloque');
+                return null;
+            }
+        },
+
+        async moveTaskBlock(blockId: number, start: string, end: string, cascadeFollowers = true) {
+            try {
+                const res = await api.patch(`/tasks/blocks/${blockId}`, { start, end, cascadeFollowers });
+                if (res.data.success && res.data.data) {
+                    const { updatedBlocks, followersMovedCount, previousBlocks } = res.data.data;
+                    for (const ub of updatedBlocks || []) {
+                        const task = this.tasks.find(t => t.id === ub.taskId);
+                        const block = task?.blocks?.find((b: any) => b.id === ub.id);
+                        if (block) {
+                            block.start = ub.start;
+                            block.end = ub.end;
+                        }
+                    }
+                    return { followersMovedCount: Number(followersMovedCount || 0), previousBlocks: previousBlocks || [] };
+                }
+                toast.error(res.data.message || 'No se pudo mover el bloque');
+                return null;
+            } catch (err: any) {
+                console.error("Error moving task block:", err);
+                toast.error(err.response?.data?.message || 'No se pudo mover el bloque');
+                return null;
+            }
+        },
+
+        async restoreTaskBlocks(blocks: Array<{ id: number; start: string; end: string }>) {
+            try {
+                const res = await api.post('/tasks/blocks/restore', { blocks });
+                if (res.data.success) {
+                    await this.fetchTasks();
+                    return true;
+                }
+                toast.error(res.data.message || 'No se pudieron restaurar los bloques');
+                return false;
+            } catch (err: any) {
+                console.error("Error restoring task blocks:", err);
+                toast.error(err.response?.data?.message || 'No se pudieron restaurar los bloques');
+                return false;
+            }
+        },
+
+        // --- Daily Check-ins ---
+        async fetchCheckins(days = 30) {
+            try {
+                const res = await api.get(`/checkins?days=${days}`);
+                if (res.data.success) {
+                    this.checkins = res.data.data || [];
+                }
+            } catch (err) {
+                console.error("Error fetching checkins:", err);
+            }
+        },
+
+        async saveTodayCheckin(payload: Partial<DailyCheckin>) {
+            try {
+                const res = await api.put('/checkins/today', payload);
+                if (res.data.success && res.data.data) {
+                    const saved = res.data.data as DailyCheckin;
+                    const idx = this.checkins.findIndex(c => c.date === saved.date);
+                    if (idx !== -1) this.checkins[idx] = saved;
+                    else this.checkins.unshift(saved);
+                    return saved;
+                }
+                return null;
+            } catch (err: any) {
+                console.error("Error saving checkin:", err);
+                toast.error(err.response?.data?.message || 'No se pudo guardar el check-in');
+                return null;
+            }
+        },
+
+        // --- Life Assessments (Rueda de la Vida) ---
+        async fetchLifeAssessments() {
+            try {
+                const res = await api.get('/life-assessments');
+                if (res.data.success) {
+                    this.lifeAssessments = res.data.data || [];
+                }
+            } catch (err) {
+                console.error("Error fetching life assessments:", err);
+            }
+        },
+
+        async saveLifeAssessment(payload: { date?: string; scores: LifeScores; notes?: string | null }) {
+            try {
+                const res = await api.post('/life-assessments', payload);
+                if (res.data.success && res.data.data) {
+                    await this.fetchLifeAssessments();
+                    toast.success('Evaluación de vida guardada');
+                    return res.data.data as LifeAssessment;
+                }
+                toast.error(res.data.message || 'No se pudo guardar la evaluación');
+                return null;
+            } catch (err: any) {
+                console.error("Error saving life assessment:", err);
+                toast.error(err.response?.data?.message || 'No se pudo guardar la evaluación');
+                return null;
             }
         },
 

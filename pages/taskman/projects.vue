@@ -33,44 +33,116 @@
           Aún no tienes metas registradas. Crea una para dar seguimiento a tus objetivos de largo plazo.
         </div>
 
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div
-            v-for="goal in taskStore.goals"
-            :key="goal.id"
-            class="bg-card border border-border/40 rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3"
-          >
-            <div>
-              <div class="flex items-start justify-between gap-2 mb-2">
-                <h3 class="font-bold text-base leading-snug">{{ goal.name }}</h3>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span
-                    class="px-2 py-0.5 text-[11px] font-bold rounded-full"
-                    :class="goal.status === 'achieved' ? 'bg-emerald-500/15 text-emerald-500' : goal.status === 'abandoned' ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary'"
-                  >
-                    {{ goal.status === 'achieved' ? 'Lograda' : goal.status === 'abandoned' ? 'Pausada' : 'Activa' }}
-                  </span>
-                  <button
-                    @click="openEditGoal(goal)"
-                    class="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-secondary transition-colors cursor-pointer"
-                    title="Editar meta"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                  </button>
+        <div v-else class="space-y-5">
+          <!-- Bloque Trabajo & Sistemas -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-500">Trabajo & Sistemas ({{ workGoals.length }})</span>
+              <button @click="openNewGoal('work')" class="text-xs text-primary hover:underline cursor-pointer">+ Meta de trabajo</button>
+            </div>
+            <div v-if="workGoals.length === 0" class="text-xs text-muted-foreground bg-secondary/20 border border-dashed border-border/50 rounded-2xl p-4 text-center">
+              Sin metas de trabajo aún.
+            </div>
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div
+                v-for="goal in workGoals"
+                :key="goal.id"
+                class="bg-card border border-border/40 rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-2">
+                    <h3 class="font-bold text-base leading-snug">{{ goal.name }}</h3>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span
+                        class="px-2 py-0.5 text-[11px] font-bold rounded-full"
+                        :class="goal.status === 'achieved' ? 'bg-emerald-500/15 text-emerald-500' : goal.status === 'abandoned' ? 'bg-muted text-muted-foreground' : 'bg-blue-500/10 text-blue-500'"
+                      >
+                        {{ goal.status === 'achieved' ? 'Lograda' : goal.status === 'abandoned' ? 'Pausada' : 'Activa' }}
+                      </span>
+                      <button @click="openEditGoal(goal)" class="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-secondary transition-colors cursor-pointer" title="Editar meta">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <p v-if="goal.description" class="text-xs text-muted-foreground line-clamp-2 mb-2">{{ goal.description }}</p>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-border/30">
+                  <div class="flex justify-between items-center text-xs text-muted-foreground">
+                    <span v-if="goal.targetValue" class="font-mono font-semibold text-foreground">{{ goal.currentValue || 0 }} / {{ goal.targetValue }} {{ goal.unit || '' }}</span>
+                    <span v-else>{{ getGoalLinkedCounts(goal) }}</span>
+                    <div class="flex items-center gap-2">
+                      <button v-if="goal.targetValue" @click="incrementGoal(goal)" class="px-2 py-0.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-mono text-[10px] font-bold cursor-pointer">+1</button>
+                      <span class="font-bold text-foreground">{{ getGoalProgress(goal) }}%</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full transition-all duration-300" :style="{ width: `${getGoalProgress(goal)}%` }"></div>
+                  </div>
+                  <div v-if="goal.deadline" class="text-[11px] text-muted-foreground flex items-center gap-1">
+                    <span>📅 Fecha objetivo: {{ new Date(goal.deadline).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
+                  </div>
                 </div>
               </div>
-              <p v-if="goal.description" class="text-xs text-muted-foreground line-clamp-2 mb-2">{{ goal.description }}</p>
             </div>
+          </div>
 
-            <div class="space-y-2 pt-2 border-t border-border/30">
-              <div class="flex justify-between items-center text-xs text-muted-foreground">
-                <span>{{ getGoalLinkedCounts(goal) }}</span>
-                <span class="font-bold text-foreground">{{ getGoalProgress(goal) }}%</span>
-              </div>
-              <div class="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
-                <div class="h-full bg-primary rounded-full transition-all duration-300" :style="{ width: `${getGoalProgress(goal)}%` }"></div>
-              </div>
-              <div v-if="goal.deadline" class="text-[11px] text-muted-foreground flex items-center gap-1">
-                <span>📅 Fecha objetivo: {{ new Date(goal.deadline).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
+          <!-- Divisor tesis -->
+          <div class="flex items-center gap-3 py-1">
+            <div class="flex-1 h-px bg-border/60"></div>
+            <span class="text-[11px] font-serif italic text-muted-foreground px-2">Arriba trabajan tus sistemas · Abajo vives tú</span>
+            <div class="flex-1 h-px bg-border/60"></div>
+          </div>
+
+          <!-- Bloque Vida Personal -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-500">Vida Personal ({{ lifeGoals.length }})</span>
+              <button @click="openNewGoal('life')" class="text-xs text-primary hover:underline cursor-pointer">+ Meta de vida</button>
+            </div>
+            <div v-if="lifeGoals.length === 0" class="text-xs text-muted-foreground bg-secondary/20 border border-dashed border-border/50 rounded-2xl p-4 text-center">
+              Sin metas personales aún.
+            </div>
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div
+                v-for="goal in lifeGoals"
+                :key="goal.id"
+                class="bg-card border border-border/40 rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-2">
+                    <h3 class="font-bold text-base leading-snug">{{ goal.name }}</h3>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span
+                        class="px-2 py-0.5 text-[11px] font-bold rounded-full"
+                        :class="goal.status === 'achieved' ? 'bg-emerald-500/15 text-emerald-500' : goal.status === 'abandoned' ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'"
+                      >
+                        {{ goal.status === 'achieved' ? 'Lograda' : goal.status === 'abandoned' ? 'Pausada' : 'Activa' }}
+                      </span>
+                      <button @click="openEditGoal(goal)" class="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-secondary transition-colors cursor-pointer" title="Editar meta">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <p v-if="goal.description" class="text-xs text-muted-foreground line-clamp-2 mb-2">{{ goal.description }}</p>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-border/30">
+                  <div class="flex justify-between items-center text-xs text-muted-foreground">
+                    <span v-if="goal.targetValue" class="font-mono font-semibold text-foreground">{{ goal.currentValue || 0 }} / {{ goal.targetValue }} {{ goal.unit || '' }}</span>
+                    <span v-else>{{ getGoalLinkedCounts(goal) }}</span>
+                    <div class="flex items-center gap-2">
+                      <button v-if="goal.targetValue" @click="incrementGoal(goal)" class="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white font-mono text-[10px] font-bold cursor-pointer">+1</button>
+                      <span class="font-bold text-foreground">{{ getGoalProgress(goal) }}%</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" :style="{ width: `${getGoalProgress(goal)}%` }"></div>
+                  </div>
+                  <div v-if="goal.deadline" class="text-[11px] text-muted-foreground flex items-center gap-1">
+                    <span>📅 Fecha objetivo: {{ new Date(goal.deadline).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -171,6 +243,13 @@
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
+              <label class="block text-sm font-medium mb-1">Dominio</label>
+              <select v-model="goalForm.domain" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow">
+                <option value="work">Trabajo y Sistemas</option>
+                <option value="life">Vida Personal</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-sm font-medium mb-1">Estado</label>
               <select v-model="goalForm.status" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow">
                 <option value="active">Activa</option>
@@ -178,10 +257,24 @@
                 <option value="abandoned">Pausada / Abandonada</option>
               </select>
             </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="block text-sm font-medium mb-1">Fecha Límite (Opcional)</label>
-              <input v-model="goalForm.deadline" type="date" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" />
+              <label class="block text-xs font-medium mb-1">Actual</label>
+              <input v-model.number="goalForm.currentValue" type="number" min="0" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Meta num.</label>
+              <input v-model.number="goalForm.targetValue" type="number" min="1" placeholder="Opcional" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Unidad</label>
+              <input v-model="goalForm.unit" type="text" maxlength="30" placeholder="libros, $..." class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Fecha Límite (Opcional)</label>
+            <input v-model="goalForm.deadline" type="date" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" />
           </div>
 
           <div class="grid grid-cols-2 gap-4 mt-6">
@@ -319,7 +412,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'taskman' })
 
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { useTaskStore, type Goal, type Task } from '~/stores/tasks'
@@ -352,19 +445,30 @@ const editingGoalId = ref<number | null>(null)
 const goalForm = ref<{
   name: string;
   description: string;
+  domain: 'work' | 'life';
+  targetValue: number | null;
+  currentValue: number;
+  unit: string;
   deadline: string;
   status: 'active' | 'achieved' | 'abandoned';
 }>({
   name: '',
   description: '',
+  domain: 'work',
+  targetValue: null,
+  currentValue: 0,
+  unit: '',
   deadline: '',
   status: 'active'
 })
 
-const openNewGoal = () => {
+const workGoals = computed(() => taskStore.goals.filter(g => g.domain !== 'life'))
+const lifeGoals = computed(() => taskStore.goals.filter(g => g.domain === 'life'))
+
+const openNewGoal = (domain: 'work' | 'life' = 'work') => {
   isEditingGoal.value = false
   editingGoalId.value = null
-  goalForm.value = { name: '', description: '', deadline: '', status: 'active' }
+  goalForm.value = { name: '', description: '', domain, targetValue: null, currentValue: 0, unit: '', deadline: '', status: 'active' }
   showGoalModal.value = true
 }
 
@@ -374,6 +478,10 @@ const openEditGoal = (goal: Goal) => {
   goalForm.value = {
     name: goal.name,
     description: goal.description || '',
+    domain: goal.domain === 'life' ? 'life' : 'work',
+    targetValue: goal.targetValue ?? null,
+    currentValue: Number(goal.currentValue ?? 0),
+    unit: goal.unit || '',
     deadline: goal.deadline ? getLocalTodayStr(new Date(goal.deadline)) : '',
     status: goal.status || 'active'
   }
@@ -384,6 +492,10 @@ const submitGoal = async () => {
   const payload = {
     name: goalForm.value.name.trim(),
     description: goalForm.value.description.trim() || null,
+    domain: goalForm.value.domain,
+    targetValue: goalForm.value.targetValue ? Number(goalForm.value.targetValue) : null,
+    currentValue: Number(goalForm.value.currentValue) || 0,
+    unit: goalForm.value.unit.trim() || null,
     deadline: goalForm.value.deadline ? parseLocalDateToIso(goalForm.value.deadline) : null,
     status: goalForm.value.status
   }
@@ -393,6 +505,13 @@ const submitGoal = async () => {
   if (ok) {
     showGoalModal.value = false
   }
+}
+
+const incrementGoal = async (goal: Goal) => {
+  if (!goal.id || !goal.targetValue) return
+  const next = Number(goal.currentValue || 0) + 1
+  const status = next >= goal.targetValue ? 'achieved' : goal.status
+  await taskStore.updateGoal(goal.id, { currentValue: next, status })
 }
 
 const deleteGoal = async (id: number) => {
@@ -420,6 +539,9 @@ const getGoalLinkedCounts = (goal: Goal) => {
 }
 
 const getGoalProgress = (goal: Goal) => {
+  if (goal.targetValue && goal.targetValue > 0) {
+    return Math.min(100, Math.round(((goal.currentValue || 0) / goal.targetValue) * 100))
+  }
   const linked = getGoalLinkedTasks(goal)
   if (linked.length === 0) return goal.status === 'achieved' ? 100 : 0
   const completed = linked.filter(t => t.status === 'completed').length

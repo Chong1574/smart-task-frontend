@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen lg:h-screen lg:max-h-screen bg-background text-foreground flex flex-col items-center justify-between p-3 sm:p-4 lg:px-8 lg:py-4 relative selection:bg-primary/20 overflow-y-auto lg:overflow-hidden">
+  <div class="min-h-screen bg-background text-foreground flex flex-col items-center justify-start p-3 sm:p-4 lg:px-8 lg:py-6 relative selection:bg-primary/20 overflow-y-auto">
     
     <!-- Volver a Taskman -->
     <NuxtLink to="/taskman" class="absolute top-3 left-4 md:top-4 md:left-6 text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors z-20 text-xs md:text-sm font-medium">
@@ -301,6 +301,9 @@
                       {{ habit.name }}
                     </span>
                   </div>
+                  <span v-if="Number(habit.targetValue || 1) > 1" class="text-[10px] font-mono text-primary shrink-0 mr-1 tabular-nums">
+                    {{ getHabitTodayValue(habit) }}/{{ habit.targetValue }}
+                  </span>
                   <span v-if="getHabitStreak(habit) > 0" class="text-[10px] font-semibold text-amber-500 shrink-0 flex items-center gap-0.5" title="Racha consecutiva">
                     🔥{{ getHabitStreak(habit) }}
                   </span>
@@ -404,6 +407,76 @@
           </section>
 
         </main>
+
+        <!-- Fila Cockpit Diario: Brain Dump + Sueño (7d) & Clima Emocional -->
+        <section class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 mt-5 pb-6 shrink-0">
+          <BrainDumpCard compact />
+
+          <div class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base md:text-lg font-serif font-bold">Sueño & Clima del Día</h3>
+                <p class="text-xs text-muted-foreground">
+                  Promedio 7 días: <strong class="text-foreground font-mono">{{ avgSleep7d }}h</strong>
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 bg-background/60 border border-border/40 rounded-xl px-2 py-1">
+                <button
+                  type="button"
+                  @click="adjustSleep(-0.5)"
+                  class="w-6 h-6 rounded-lg hover:bg-secondary text-xs font-bold cursor-pointer"
+                  title="Restar 0.5h"
+                >-</button>
+                <span class="text-xs font-mono font-bold w-10 text-center tabular-nums">{{ todaySleepDisplay }}</span>
+                <button
+                  type="button"
+                  @click="adjustSleep(0.5)"
+                  class="w-6 h-6 rounded-lg hover:bg-secondary text-xs font-bold cursor-pointer"
+                  title="Sumar 0.5h"
+                >+</button>
+              </div>
+            </div>
+
+            <!-- 7 Esferas de sueño -->
+            <div class="grid grid-cols-7 gap-2 items-end py-2">
+              <div v-for="day in sleepWeek" :key="day.date" class="flex flex-col items-center gap-1.5">
+                <div class="h-14 flex items-end justify-center">
+                  <div
+                    class="rounded-full transition-all duration-300 flex items-center justify-center text-[10px] font-mono font-bold border"
+                    :class="day.hours ? 'bg-indigo-500/25 border-indigo-400/50 text-foreground' : 'bg-secondary/40 border-border/40 text-muted-foreground'"
+                    :style="{ width: `${day.size}px`, height: `${day.size}px` }"
+                    :title="`${day.date}: ${day.hours ?? 0}h`"
+                  >
+                    {{ day.hours ? day.hours : '-' }}
+                  </div>
+                </div>
+                <span class="text-[10px] uppercase font-medium" :class="day.isToday ? 'text-primary font-bold' : 'text-muted-foreground'">
+                  {{ day.label }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Clima emocional -->
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">¿Cómo estuvo el día?</p>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button
+                  v-for="m in MOOD_OPTIONS"
+                  :key="m.id"
+                  type="button"
+                  @click="selectMood(m.id)"
+                  class="flex flex-col items-center gap-0.5 py-2 px-1 rounded-2xl border text-[10px] font-medium transition-all cursor-pointer"
+                  :class="todayMood === m.id
+                    ? 'bg-primary/15 border-primary text-primary shadow-xs scale-[1.03]'
+                    : 'bg-background/50 border-border/40 text-muted-foreground hover:border-primary/40 hover:text-foreground'"
+                >
+                  <span class="text-base leading-none">{{ m.emoji }}</span>
+                  <span class="truncate max-w-full">{{ m.label }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- Fallback de Carga Skeleton -->
@@ -796,10 +869,16 @@ const getLogDateStr = (log: any) => {
   return '';
 }
 
-const isHabitDoneToday = (habit: Habit) => {
-  if (!habit.logs || habit.logs.length === 0) return false;
+const getHabitTodayValue = (habit: Habit) => {
+  if (!habit.logs || habit.logs.length === 0) return 0;
   const todayStr = getLocalTodayStr();
-  return habit.logs.some(log => getLogDateStr(log) === todayStr);
+  const log = habit.logs.find(l => getLogDateStr(l) === todayStr);
+  return log ? Number(log.value ?? 1) : 0;
+}
+
+const isHabitDoneToday = (habit: Habit) => {
+  const target = Number(habit.targetValue || 1);
+  return getHabitTodayValue(habit) >= target;
 }
 
 const completedHabitsCount = computed(() => {
@@ -815,12 +894,78 @@ const getHabitStreak = (habit: Habit) => calculateHabitStreak(habit.logs)
 
 async function handleToggleHabit(habit: Habit, event: MouseEvent) {
   if (!habit.id) return;
+  const target = Number(habit.targetValue || 1);
+  if (target > 1) {
+    const current = getHabitTodayValue(habit);
+    if (current < target) {
+      if (current + 1 >= target) triggerConfetti(event);
+      await taskStore.logHabitDelta(habit.id, 1);
+    } else {
+      await taskStore.unlogHabit(habit.id);
+    }
+    return;
+  }
   if (isHabitDoneToday(habit)) {
     await taskStore.unlogHabit(habit.id);
   } else {
     triggerConfetti(event);
     await taskStore.logHabit(habit.id);
   }
+}
+
+// --- Sueño (7d) & Clima del Día ---
+const MOOD_OPTIONS: Array<{ id: 'soleado' | 'despejado' | 'nublado' | 'lluvia' | 'tormenta'; label: string; emoji: string }> = [
+  { id: 'soleado', label: 'Soleado', emoji: '☀️' },
+  { id: 'despejado', label: 'Claro', emoji: '🌤️' },
+  { id: 'nublado', label: 'Nublado', emoji: '☁️' },
+  { id: 'lluvia', label: 'Lluvia', emoji: '🌧️' },
+  { id: 'tormenta', label: 'Tormenta', emoji: '⛈️' },
+]
+
+const todayCheckin = computed(() => {
+  const today = getLocalTodayStr();
+  return taskStore.checkins.find(c => c.date === today) || null;
+})
+const todayMood = computed(() => todayCheckin.value?.mood || null)
+const todaySleepDisplay = computed(() => {
+  const h = todayCheckin.value?.sleepHours;
+  return h !== null && h !== undefined ? `${h}h` : '—';
+})
+
+const sleepWeek = computed(() => {
+  const map = new Map(taskStore.checkins.map(c => [c.date, c]));
+  const today = new Date();
+  const todayStr = getLocalTodayStr(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+    const dateKey = getLocalTodayStr(dt);
+    const ci = map.get(dateKey);
+    const hours = ci?.sleepHours ?? null;
+    const size = hours ? Math.round(Math.max(26, Math.min(50, 20 + Number(hours) * 3.5))) : 28;
+    return {
+      date: dateKey,
+      label: dateKey === todayStr ? 'Hoy' : dt.toLocaleDateString('es-MX', { weekday: 'narrow' }),
+      hours,
+      size,
+      isToday: dateKey === todayStr,
+    };
+  });
+})
+
+const avgSleep7d = computed(() => {
+  const vals = sleepWeek.value.map(d => d.hours).filter((v): v is number => v !== null && v > 0);
+  if (vals.length === 0) return '0.0';
+  return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+})
+
+const adjustSleep = async (delta: number) => {
+  const current = Number(todayCheckin.value?.sleepHours ?? 7);
+  const next = Math.max(0, Math.min(24, Number((current + delta).toFixed(1))));
+  await taskStore.saveTodayCheckin({ date: getLocalTodayStr(), sleepHours: next });
+}
+
+const selectMood = async (mood: 'soleado' | 'despejado' | 'nublado' | 'lluvia' | 'tormenta') => {
+  await taskStore.saveTodayCheckin({ date: getLocalTodayStr(), mood });
 }
 
 function triggerConfetti(event: MouseEvent) {
@@ -893,6 +1038,7 @@ onMounted(async () => {
   taskStore.fetchTasks()
   taskStore.fetchHabits()
   taskStore.fetchProjects()
+  taskStore.fetchCheckins(14)
   financeStore.fetchAccounts()
   financeStore.fetchSubscriptions()
   financeStore.fetchWishlistItems()

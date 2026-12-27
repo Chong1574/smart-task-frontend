@@ -39,6 +39,21 @@
 
       <!-- Navegación Scrollable (Tanto links principales como administración) -->
       <div class="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-2.5 lg:px-3 py-3 space-y-4 min-h-0">
+        <!-- Buscador global Ctrl+K -->
+        <button
+          type="button"
+          @click="showPalette = true"
+          class="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all text-xs cursor-pointer"
+          :class="!isSidebarOpen ? 'justify-center px-0' : 'justify-between'"
+          :title="!isSidebarOpen ? 'Buscar (Ctrl+K)' : ''"
+        >
+          <span class="flex items-center gap-2.5 min-w-0">
+            <Search class="w-4 h-4 shrink-0" />
+            <span v-if="isSidebarOpen" class="truncate">Buscar...</span>
+          </span>
+          <kbd v-if="isSidebarOpen" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-secondary border border-border/40 shrink-0">⌘K</kbd>
+        </button>
+
         <!-- Navegación Desktop Principal -->
         <nav class="flex flex-col gap-1">
           <NuxtLink v-for="item in nav" :key="item.path" :to="item.path"
@@ -104,7 +119,7 @@
           </div>
           <span v-if="isSidebarOpen" class="font-medium whitespace-nowrap truncate">{{ displayName }}</span>
         </button>
-        <button @click="toggleTheme" class="w-full flex items-center gap-3 p-2.5 rounded-xl text-muted-foreground hover:bg-secondary transition-all cursor-pointer text-sm" :class="!isSidebarOpen ? 'justify-center px-0' : ''" :title="!isSidebarOpen ? 'Tema' : ''">
+        <button @click="toggleTheme($event)" class="w-full flex items-center gap-3 p-2.5 rounded-xl text-muted-foreground hover:bg-secondary transition-all cursor-pointer text-sm" :class="!isSidebarOpen ? 'justify-center px-0' : ''" :title="!isSidebarOpen ? 'Tema' : ''">
           <Moon v-if="colorMode.value === 'dark'" class="w-5 h-5 shrink-0" />
           <Sun v-else class="w-5 h-5 shrink-0" />
           <span v-if="isSidebarOpen" class="font-medium whitespace-nowrap">Tema</span>
@@ -126,9 +141,12 @@
           </div>
           <span>TaskMan</span>
         </NuxtLink>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
+          <button @click="showPalette = true" class="p-2 text-muted-foreground hover:text-foreground rounded-lg transition-colors" title="Buscar (Ctrl+K)" aria-label="Buscar">
+            <Search class="w-5 h-5" />
+          </button>
           <NotificationBell popoverClass="fixed top-14 right-4 z-[100] shadow-2xl" />
-          <button @click="toggleTheme" class="p-2 text-muted-foreground hover:text-foreground rounded-lg transition-colors" title="Cambiar tema">
+          <button @click="toggleTheme($event)" class="p-2 text-muted-foreground hover:text-foreground rounded-lg transition-colors" title="Cambiar tema">
             <Moon v-if="colorMode.value === 'dark'" class="w-5 h-5" />
             <Sun v-else class="w-5 h-5" />
           </button>
@@ -229,6 +247,14 @@
             <Sunrise class="w-5 h-5 text-amber-500" />
             <span>Briefing Matutino</span>
           </NuxtLink>
+          <NuxtLink @click="showMobileMenu = false" to="/taskman/reports" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+            <BarChart3 class="w-5 h-5 text-primary" />
+            <span>Reportes</span>
+          </NuxtLink>
+          <NuxtLink @click="showMobileMenu = false" to="/taskman/life" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+            <Compass class="w-5 h-5 text-emerald-500" />
+            <span>Mi Vida</span>
+          </NuxtLink>
         </div>
 
         <div v-if="isAdmin" class="space-y-1 pt-2 border-t border-border/40">
@@ -269,7 +295,7 @@
             <User class="w-4 h-4" />
             <span>Perfil</span>
           </button>
-          <button @click="toggleTheme" class="flex items-center justify-center gap-2 p-3 bg-secondary rounded-xl text-sm font-medium hover:bg-secondary/80 transition-colors">
+          <button @click="toggleTheme($event)" class="flex items-center justify-center gap-2 p-3 bg-secondary rounded-xl text-sm font-medium hover:bg-secondary/80 transition-colors">
             <Moon v-if="colorMode.value === 'dark'" class="w-4 h-4" />
             <Sun v-else class="w-4 h-4" />
             <span>{{ colorMode.value === 'dark' ? 'Modo Claro' : 'Modo Oscuro' }}</span>
@@ -282,6 +308,8 @@
         </button>
       </div>
     </div>
+
+    <CommandPalette v-model:open="showPalette" @toggle-theme="toggleTheme()" />
   </div>
 </template>
 
@@ -311,7 +339,9 @@ import {
   MoreHorizontal,
   User,
   Store,
-  Shirt
+  Shirt,
+  BarChart3,
+  Compass
 } from 'lucide-vue-next'
 import { useAuthStore } from '~/stores/auth'
 import { useConfirmStore } from '~/stores/confirm'
@@ -323,11 +353,50 @@ const colorMode = useColorMode()
 
 const isSidebarOpen = ref(true)
 const showMobileMenu = ref(false)
+const showPalette = ref(false)
 
 const isAdmin = computed(() => authStore.user?.role === 'admin')
 
-const toggleTheme = () => {
-  colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
+const toggleTheme = (event?: MouseEvent) => {
+  const next = colorMode.value === 'dark' ? 'light' : 'dark'
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    colorMode.preference = next
+    return
+  }
+
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const doc = document as any
+  if (!doc.startViewTransition || prefersReduced) {
+    colorMode.preference = next
+    return
+  }
+
+  const x = event?.clientX ?? window.innerWidth / 2
+  const y = event?.clientY ?? 0
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  )
+
+  const transition = doc.startViewTransition(() => {
+    colorMode.preference = next
+  })
+
+  transition.ready.then(() => {
+    const clipPath = [
+      `circle(0px at ${x}px ${y}px)`,
+      `circle(${endRadius}px at ${x}px ${y}px)`
+    ]
+    const isGoingDark = next === 'dark'
+    document.documentElement.animate(
+      { clipPath: isGoingDark ? clipPath : [...clipPath].reverse() },
+      {
+        duration: 420,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        pseudoElement: isGoingDark ? '::view-transition-new(root)' : '::view-transition-old(root)'
+      }
+    )
+  }).catch(() => {})
 }
 
 const nav = computed(() => {
@@ -337,6 +406,8 @@ const nav = computed(() => {
     { name: 'Actividades', path: '/taskman/activities', icon: CheckSquare },
     { name: 'Proyectos', path: '/taskman/projects', icon: Target },
     { name: 'Hábitos', path: '/taskman/habits', icon: Activity },
+    { name: 'Reportes', path: '/taskman/reports', icon: BarChart3 },
+    { name: 'Mi Vida', path: '/taskman/life', icon: Compass },
     { name: 'Wallet', path: '/taskman/wallet', icon: TrendingUp },
     { name: 'Garage', path: '/taskman/garage', icon: Car },
   ]
@@ -355,6 +426,8 @@ const isMoreActive = computed(() => {
     '/taskman/wallet',
     '/taskman/garage',
     '/taskman/briefing',
+    '/taskman/reports',
+    '/taskman/life',
     '/taskman/impresion-3d',
     '/taskman/admin'
   ]
@@ -366,7 +439,13 @@ const handleLogoutEvent = () => {
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    showPalette.value = !showPalette.value
+    return
+  }
   if (e.key === 'Escape') {
+    if (showPalette.value) showPalette.value = false
     if (showProfile.value) showProfile.value = false
     if (showMobileMenu.value) showMobileMenu.value = false
   }
