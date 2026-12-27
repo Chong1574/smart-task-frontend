@@ -70,11 +70,34 @@
         </select>
       </div>
 
+      <!-- Chequeo de calidad previo (La IA propone, tú decides) -->
+      <div v-if="qualityChecks.length > 0" class="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2 text-xs">
+        <p class="font-bold text-[11px] uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          Chequeo rápido
+        </p>
+        <div
+          v-for="chk in qualityChecks"
+          :key="chk.id"
+          class="flex items-center justify-between gap-2"
+        >
+          <span class="text-foreground/90">{{ chk.message }}</span>
+          <button
+            v-if="chk.actionLabel && chk.onAction"
+            type="button"
+            @click="chk.onAction()"
+            class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-[10px] transition-colors cursor-pointer shrink-0"
+          >
+            {{ chk.actionLabel }}
+          </button>
+        </div>
+      </div>
+
       <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
         <label
           v-for="(item, idx) in parsedItems"
           :key="idx"
-          class="flex items-start gap-3 p-3 rounded-2xl border border-border/40 bg-background/60 hover:border-primary/40 transition-colors cursor-pointer"
+          class="stagger-item flex items-start gap-3 p-3 rounded-2xl border border-border/40 bg-background/60 hover:border-primary/40 transition-colors cursor-pointer"
+          :style="{ '--stagger-idx': idx }"
         >
           <input
             v-model="item.selected"
@@ -181,6 +204,68 @@ const engineLabel = computed(() => {
 
 const hasExpenseItems = computed(() => parsedItems.value.some(i => i.kind === 'expense'))
 const selectedCount = computed(() => parsedItems.value.filter(i => i.selected).length)
+
+const normTitle = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+const duplicateIndexes = computed(() => {
+  const pendingTitles = new Set(
+    taskStore.tasks.filter(t => t.status === 'pending').map(t => normTitle(t.title))
+  )
+  const idxs: number[] = []
+  parsedItems.value.forEach((item, idx) => {
+    if (item.selected && item.kind === 'task' && pendingTitles.has(normTitle(item.title))) {
+      idxs.push(idx)
+    }
+  })
+  return idxs
+})
+
+const undatedTaskIndexes = computed(() => {
+  const idxs: number[] = []
+  parsedItems.value.forEach((item, idx) => {
+    if (item.selected && item.kind === 'task' && !item.deadline && !item.projectId) {
+      idxs.push(idx)
+    }
+  })
+  return idxs
+})
+
+const qualityChecks = computed(() => {
+  const checks: Array<{ id: string; message: string; actionLabel?: string; onAction?: () => void }> = []
+  if (duplicateIndexes.value.length > 0) {
+    checks.push({
+      id: 'dups',
+      message: `${duplicateIndexes.value.length} tarea(s) ya existen en pendientes.`,
+      actionLabel: 'Desmarcar',
+      onAction: () => {
+        for (const i of duplicateIndexes.value) parsedItems.value[i].selected = false
+      }
+    })
+  }
+  if (undatedTaskIndexes.value.length > 0) {
+    checks.push({
+      id: 'undated',
+      message: `${undatedTaskIndexes.value.length} tarea(s) sin fecha ni proyecto.`,
+      actionLabel: '+ Fecha hoy',
+      onAction: () => {
+        const endToday = new Date()
+        endToday.setHours(21, 0, 0, 0)
+        for (const i of undatedTaskIndexes.value) {
+          parsedItems.value[i].deadline = endToday.toISOString()
+          parsedItems.value[i].autoDistribute = true
+          parsedItems.value[i].timeLabel = 'Hoy · 21:00'
+        }
+      }
+    })
+  }
+  if (hasExpenseItems.value && financeStore.accounts.length === 0) {
+    checks.push({
+      id: 'no-acc',
+      message: 'Detecté movimientos pero aún no tienes cuentas en Wallet.',
+    })
+  }
+  return checks
+})
 
 const summaryText = computed(() => {
   const auto = parsedItems.value.filter(i => i.kind === 'automation').length

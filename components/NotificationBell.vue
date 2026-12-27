@@ -11,11 +11,9 @@
     <!-- Popover teleported to body so aside/header backdrop-filter and overflow cannot trap or clip it -->
     <ClientOnly>
       <Teleport to="body">
-        <div v-if="isOpen">
-          <!-- Backdrop invisible para cerrar al clickear afuera -->
-          <div @click="isOpen = false" class="fixed inset-0 z-[99]"></div>
-
-          <div :class="['w-80 bg-card border border-border/40 rounded-2xl shadow-2xl z-[100] overflow-hidden', popoverClass]">
+        <div v-if="isOpen" @click="isOpen = false" class="fixed inset-0 z-[99]"></div>
+        <Transition name="popover">
+          <div v-if="isOpen" :class="['w-80 bg-card border border-border/40 rounded-2xl shadow-2xl z-[100] overflow-hidden', popoverClass]">
             <div class="p-4 border-b border-border/40 flex justify-between items-center bg-secondary/20">
               <h3 class="font-bold">Notificaciones</h3>
               <button v-if="notificationStore.unreadCount > 0" @click="markAllRead" class="text-xs text-primary hover:underline cursor-pointer">
@@ -64,7 +62,7 @@
               </div>
             </div>
           </div>
-        </div>
+        </Transition>
       </Teleport>
     </ClientOnly>
   </div>

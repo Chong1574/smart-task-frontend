@@ -21,6 +21,14 @@
       <!-- Navigation Tabs -->
       <FinanceNavigation />
 
+      <!-- Grafo visual de cuentas conectadas -->
+      <WalletAccountsGraph
+        v-if="financeStore.accounts.length > 0"
+        :accounts="financeStore.accounts"
+        :total-balance="financeStore.totalBalance"
+        @select-account="openHistory"
+      />
+
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Tarjeta Balance + Presupuesto Diario Seguro (Safe-to-Spend) -->
         <div class="p-6 rounded-3xl bg-gradient-to-br from-stone-900 via-[#261D18] to-stone-950 text-stone-100 border border-stone-800/80 shadow-xl relative overflow-hidden md:col-span-1 transition-all flex flex-col justify-between">

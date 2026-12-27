@@ -113,6 +113,35 @@ export interface LifeAssessment {
     createdAt?: string;
 }
 
+export interface VaultDocument {
+    id?: number;
+    title: string;
+    category: 'vehiculo' | 'contrato' | 'finanzas' | 'garantia' | 'personal' | 'salud';
+    fileKey?: string | null;
+    fileName?: string | null;
+    mimeType?: string | null;
+    fileSizeBytes?: number | null;
+    externalUrl?: string | null;
+    expiresAt?: string | null;
+    vehicleId?: number | null;
+    notes?: string | null;
+    tags?: string[];
+    daysUntilExpiry?: number | null;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface BodyLog {
+    id?: number;
+    date: string;
+    weightKg?: number | null;
+    bodyFatPct?: number | null;
+    workoutDone?: boolean;
+    workoutName?: string | null;
+    workoutMinutes?: number | null;
+    notes?: string | null;
+}
+
 let pendingOps = 0;
 
 function trackLoading(store: { loading: boolean }, delta: number) {
@@ -128,6 +157,8 @@ export const useTaskStore = defineStore('tasks', {
         habits: [] as Habit[],
         checkins: [] as DailyCheckin[],
         lifeAssessments: [] as LifeAssessment[],
+        vaultDocuments: [] as VaultDocument[],
+        bodyLogs: [] as BodyLog[],
         loading: false,
         error: null as string | null
     }),
@@ -622,6 +653,146 @@ export const useTaskStore = defineStore('tasks', {
             } catch (err: any) {
                 console.error("Error saving life assessment:", err);
                 toast.error(err.response?.data?.message || 'No se pudo guardar la evaluación');
+                return null;
+            }
+        },
+
+        // --- Vault Documents (R2 private) ---
+        async fetchVaultDocuments() {
+            try {
+                const res = await api.get('/vault');
+                if (res.data.success) {
+                    this.vaultDocuments = res.data.data || [];
+                }
+            } catch (err) {
+                console.error("Error fetching vault documents:", err);
+            }
+        },
+
+        async uploadVaultFile(file: File, onProgress?: (pct: number) => void): Promise<{ fileKey: string; fileName: string; mimeType: string; fileSizeBytes: number }> {
+            const contentType = file.type || 'application/pdf';
+            const presignRes = await api.post('/vault/presign', {
+                fileName: file.name,
+                contentType,
+                size: file.size,
+            });
+            if (!presignRes.data?.success) {
+                throw new Error(presignRes.data?.message || 'No se pudo obtener URL de subida');
+            }
+            const { uploadUrl, fileKey } = presignRes.data.data as { uploadUrl: string; fileKey: string };
+
+            await new Promise<void>((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('PUT', uploadUrl);
+                xhr.setRequestHeader('Content-Type', contentType);
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable && onProgress) {
+                        onProgress(Math.round((e.loaded / e.total) * 100));
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve();
+                    else reject(new Error(`Error subiendo archivo (HTTP ${xhr.status})`));
+                };
+                xhr.onerror = () => reject(new Error('Error de red al subir el archivo'));
+                xhr.send(file);
+            });
+
+            return { fileKey, fileName: file.name, mimeType: contentType, fileSizeBytes: file.size };
+        },
+
+        async createVaultDocument(payload: Partial<VaultDocument>) {
+            try {
+                const res = await api.post('/vault', payload);
+                if (res.data.success && res.data.data) {
+                    this.vaultDocuments.unshift(res.data.data);
+                    toast.success('Documento guardado en Bóveda');
+                    return res.data.data as VaultDocument;
+                }
+                toast.error(res.data.message || 'No se pudo guardar el documento');
+                return null;
+            } catch (err: any) {
+                toast.error(err.response?.data?.message || 'No se pudo guardar el documento');
+                return null;
+            }
+        },
+
+        async updateVaultDocument(id: number, payload: Partial<VaultDocument>) {
+            try {
+                const res = await api.put(`/vault/${id}`, payload);
+                if (res.data.success && res.data.data) {
+                    const idx = this.vaultDocuments.findIndex(d => d.id === id);
+                    if (idx !== -1) this.vaultDocuments[idx] = res.data.data;
+                    toast.success('Documento actualizado');
+                    return res.data.data as VaultDocument;
+                }
+                toast.error(res.data.message || 'No se pudo actualizar el documento');
+                return null;
+            } catch (err: any) {
+                toast.error(err.response?.data?.message || 'No se pudo actualizar el documento');
+                return null;
+            }
+        },
+
+        async deleteVaultDocument(id: number) {
+            try {
+                const res = await api.delete(`/vault/${id}`);
+                if (res.data.success) {
+                    this.vaultDocuments = this.vaultDocuments.filter(d => d.id !== id);
+                    toast.success('Documento eliminado');
+                    return true;
+                }
+                return false;
+            } catch (err: any) {
+                toast.error(err.response?.data?.message || 'No se pudo eliminar el documento');
+                return false;
+            }
+        },
+
+        async openVaultDocument(id: number) {
+            try {
+                const res = await api.get(`/vault/${id}/download`);
+                if (res.data.success && res.data.data?.url && typeof window !== 'undefined') {
+                    window.open(res.data.data.url, '_blank', 'noopener,noreferrer');
+                    return true;
+                }
+                toast.error('Este documento no tiene archivo ni enlace');
+                return false;
+            } catch (err: any) {
+                toast.error(err.response?.data?.message || 'No se pudo abrir el documento');
+                return false;
+            }
+        },
+
+        // --- Body Logs (Cuerpo & Entrenamiento) ---
+        async fetchBodyLogs(days = 60) {
+            try {
+                const res = await api.get(`/body-logs?days=${days}`);
+                if (res.data.success) {
+                    this.bodyLogs = res.data.data || [];
+                }
+            } catch (err) {
+                console.error("Error fetching body logs:", err);
+            }
+        },
+
+        async saveTodayBodyLog(payload: Partial<BodyLog>) {
+            try {
+                const res = await api.put('/body-logs/today', payload);
+                if (res.data.success && res.data.data) {
+                    const saved = res.data.data as BodyLog;
+                    const idx = this.bodyLogs.findIndex(b => b.date === saved.date);
+                    if (idx !== -1) this.bodyLogs[idx] = saved;
+                    else {
+                        this.bodyLogs.push(saved);
+                        this.bodyLogs.sort((a, b) => a.date.localeCompare(b.date));
+                    }
+                    toast.success('Registro corporal guardado');
+                    return saved;
+                }
+                return null;
+            } catch (err: any) {
+                toast.error(err.response?.data?.message || 'No se pudo guardar el registro corporal');
                 return null;
             }
         },

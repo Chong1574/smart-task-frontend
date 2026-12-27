@@ -11,7 +11,7 @@ onKeyStroke('Escape', () => {
 
 <template>
   <Teleport to="body">
-    <Transition name="fade">
+    <Transition name="modal">
       <div
         v-if="store.open"
         role="dialog"
@@ -20,7 +20,7 @@ onKeyStroke('Escape', () => {
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         @click.self="store.cancel()"
       >
-        <div class="w-full max-w-sm rounded-lg border bg-card p-6 shadow-lg">
+        <div class="modal-panel w-full max-w-sm rounded-lg border bg-card p-6 shadow-lg">
           <h2 class="mb-2 font-serif text-lg font-semibold text-foreground">
             {{ store.title }}
           </h2>

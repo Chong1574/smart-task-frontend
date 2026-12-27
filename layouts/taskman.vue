@@ -255,6 +255,10 @@
             <Compass class="w-5 h-5 text-emerald-500" />
             <span>Mi Vida</span>
           </NuxtLink>
+          <NuxtLink @click="showMobileMenu = false" to="/taskman/vault" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+            <FolderLock class="w-5 h-5 text-amber-500" />
+            <span>Bóveda</span>
+          </NuxtLink>
         </div>
 
         <div v-if="isAdmin" class="space-y-1 pt-2 border-t border-border/40">
@@ -341,7 +345,8 @@ import {
   Store,
   Shirt,
   BarChart3,
-  Compass
+  Compass,
+  FolderLock
 } from 'lucide-vue-next'
 import { useAuthStore } from '~/stores/auth'
 import { useConfirmStore } from '~/stores/confirm'
@@ -408,6 +413,7 @@ const nav = computed(() => {
     { name: 'Hábitos', path: '/taskman/habits', icon: Activity },
     { name: 'Reportes', path: '/taskman/reports', icon: BarChart3 },
     { name: 'Mi Vida', path: '/taskman/life', icon: Compass },
+    { name: 'Bóveda', path: '/taskman/vault', icon: FolderLock },
     { name: 'Wallet', path: '/taskman/wallet', icon: TrendingUp },
     { name: 'Garage', path: '/taskman/garage', icon: Car },
   ]
@@ -428,6 +434,7 @@ const isMoreActive = computed(() => {
     '/taskman/briefing',
     '/taskman/reports',
     '/taskman/life',
+    '/taskman/vault',
     '/taskman/impresion-3d',
     '/taskman/admin'
   ]

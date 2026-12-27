@@ -154,6 +154,87 @@
       </div>
     </div>
 
+    <!-- Cuerpo & Entrenamiento (ligero · 8 semanas) -->
+    <div class="bg-card border border-border/40 rounded-3xl p-6 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-serif font-bold">Cuerpo & Entrenamiento</h2>
+          <p class="text-xs text-muted-foreground">Seguimiento ligero de peso, rutina y progreso de las últimas 8 semanas.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-secondary font-mono font-bold">
+            {{ latestWeightLabel }}
+          </span>
+          <span v-if="weightDeltaLabel" class="px-2.5 py-1 rounded-full font-mono font-bold" :class="weightDeltaClass">
+            {{ weightDeltaLabel }}
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono font-bold">
+            {{ workoutsCount8w }} entreno(s)
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Form rápido de hoy + checklist rutina -->
+        <div class="lg:col-span-5 space-y-4">
+          <form @submit.prevent="saveTodayBody" class="space-y-3 p-4 rounded-2xl bg-secondary/25 border border-border/40">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium mb-1">Peso hoy (kg)</label>
+                <input v-model="bodyForm.weightKg" type="number" step="0.1" min="20" max="300" placeholder="74.5" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-primary/50 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium mb-1">% Grasa (opcional)</label>
+                <input v-model="bodyForm.bodyFatPct" type="number" step="0.1" min="2" max="70" placeholder="18" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-primary/50 focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium mb-1">Rutina del día</label>
+                <select v-model="bodyForm.workoutName" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/50 focus:outline-none">
+                  <option value="Push">Push</option>
+                  <option value="Pull">Pull</option>
+                  <option value="Pierna">Pierna</option>
+                  <option value="Cardio">Cardio</option>
+                  <option value="Full Body">Full Body</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium mb-1">Minutos</label>
+                <input v-model.number="bodyForm.workoutMinutes" type="number" min="0" max="300" placeholder="45" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-primary/50 focus:outline-none" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input v-model="bodyForm.workoutDone" type="checkbox" class="w-4 h-4 rounded text-primary focus:ring-primary" />
+              Marcar entrenamiento de hoy como completado
+            </label>
+            <button type="submit" :disabled="savingBody" class="w-full bg-primary text-primary-foreground py-2.5 rounded-xl text-xs font-bold hover:opacity-95 active:scale-[0.98] disabled:opacity-50 cursor-pointer">
+              {{ savingBody ? 'Guardando...' : 'Guardar registro de hoy' }}
+            </button>
+          </form>
+
+          <!-- Checklist rápido de ejercicios (localStorage) -->
+          <div class="p-4 rounded-2xl bg-secondary/20 border border-border/30 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Checklist rápido ({{ bodyForm.workoutName }})</p>
+            <label v-for="(ex, i) in workoutChecklist" :key="i" class="flex items-center gap-2 text-xs cursor-pointer">
+              <input v-model="ex.done" @change="persistChecklist" type="checkbox" class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-500" />
+              <span :class="ex.done ? 'line-through text-muted-foreground' : 'text-foreground'">{{ ex.name }}</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Gráfica 8 semanas -->
+        <div class="lg:col-span-7 h-64 relative">
+          <ClientOnly fallback="Cargando gráfica...">
+            <LineChart v-if="weightChartPoints.length > 0" :data="weightChartData" :options="weightChartOptions" />
+            <div v-else class="h-full flex items-center justify-center text-sm text-muted-foreground border border-dashed border-border/50 rounded-2xl">
+              Registra tu peso para ver la curva de 8 semanas.
+            </div>
+          </ClientOnly>
+        </div>
+      </div>
+    </div>
+
     <!-- Historial de evaluaciones -->
     <div v-if="taskStore.lifeAssessments.length > 0" class="bg-card border border-border/40 rounded-3xl p-6 shadow-sm space-y-3">
       <h3 class="font-bold text-base">Historial de evaluaciones</h3>
@@ -175,7 +256,20 @@ definePageMeta({ layout: 'taskman' })
 
 import { ref, reactive, computed, onMounted } from 'vue'
 import { toast } from 'vue-sonner'
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Filler,
+  Tooltip
+} from 'chart.js'
+import { Line as LineChart } from 'vue-chartjs'
 import { useTaskStore, type LifeScores } from '~/stores/tasks'
+import { getLocalTodayStr } from '~/utils/date'
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip)
 
 const taskStore = useTaskStore()
 
@@ -210,11 +304,118 @@ onMounted(async () => {
     taskStore.fetchLifeAssessments(),
     taskStore.fetchHabits('year'),
     taskStore.fetchCheckins(366),
+    taskStore.fetchBodyLogs(56),
   ])
   if (taskStore.lifeAssessments.length > 0) {
     Object.assign(scores, taskStore.lifeAssessments[0].scores)
   }
+  const todayLog = taskStore.bodyLogs.find(b => b.date === getLocalTodayStr())
+  if (todayLog) {
+    bodyForm.weightKg = todayLog.weightKg ?? ''
+    bodyForm.bodyFatPct = todayLog.bodyFatPct ?? ''
+    bodyForm.workoutName = todayLog.workoutName || 'Push'
+    bodyForm.workoutMinutes = todayLog.workoutMinutes ?? 45
+    bodyForm.workoutDone = Boolean(todayLog.workoutDone)
+  }
+  loadChecklist()
 })
+
+// --- Cuerpo & Entrenamiento (ligero) ---
+const savingBody = ref(false)
+const bodyForm = reactive({
+  weightKg: '' as number | string,
+  bodyFatPct: '' as number | string,
+  workoutName: 'Push',
+  workoutMinutes: 45,
+  workoutDone: false,
+})
+
+const CHECKLIST_KEY = 'taskman_workout_checklist_v1'
+const workoutChecklist = ref([
+  { name: 'Calentamiento y movilidad (8 min)', done: false },
+  { name: 'Ejercicio compuesto principal (4x8)', done: false },
+  { name: 'Accesorios secundarios (3x12)', done: false },
+  { name: 'Estiramiento final (5 min)', done: false },
+])
+
+const loadChecklist = () => {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = localStorage.getItem(CHECKLIST_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as { date: string; items: Array<{ name: string; done: boolean }> }
+      if (parsed.date === getLocalTodayStr() && Array.isArray(parsed.items)) {
+        workoutChecklist.value = parsed.items
+      }
+    }
+  } catch {}
+}
+
+const persistChecklist = () => {
+  if (typeof window === 'undefined') return
+  localStorage.setItem(CHECKLIST_KEY, JSON.stringify({
+    date: getLocalTodayStr(),
+    items: workoutChecklist.value,
+  }))
+}
+
+const saveTodayBody = async () => {
+  savingBody.value = true
+  await taskStore.saveTodayBodyLog({
+    date: getLocalTodayStr(),
+    weightKg: bodyForm.weightKg !== '' ? Number(bodyForm.weightKg) : null,
+    bodyFatPct: bodyForm.bodyFatPct !== '' ? Number(bodyForm.bodyFatPct) : null,
+    workoutName: bodyForm.workoutName,
+    workoutMinutes: bodyForm.workoutMinutes ? Number(bodyForm.workoutMinutes) : null,
+    workoutDone: bodyForm.workoutDone,
+  })
+  savingBody.value = false
+}
+
+const weightChartPoints = computed(() =>
+  taskStore.bodyLogs.filter(b => b.weightKg !== null && b.weightKg !== undefined)
+)
+
+const latestWeightLabel = computed(() => {
+  const last = weightChartPoints.value[weightChartPoints.value.length - 1]
+  return last?.weightKg ? `${Number(last.weightKg).toFixed(1)} kg` : 'Sin peso'
+})
+
+const weightDeltaLabel = computed(() => {
+  if (weightChartPoints.value.length < 2) return ''
+  const first = Number(weightChartPoints.value[0].weightKg)
+  const last = Number(weightChartPoints.value[weightChartPoints.value.length - 1].weightKg)
+  const diff = Number((last - first).toFixed(1))
+  return `${diff > 0 ? '+' : ''}${diff} kg (8s)`
+})
+
+const weightDeltaClass = computed(() => {
+  if (weightChartPoints.value.length < 2) return 'bg-secondary'
+  const diff = Number(weightChartPoints.value[weightChartPoints.value.length - 1].weightKg) - Number(weightChartPoints.value[0].weightKg)
+  return diff <= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+})
+
+const workoutsCount8w = computed(() => taskStore.bodyLogs.filter(b => b.workoutDone).length)
+
+const weightChartData = computed(() => ({
+  labels: weightChartPoints.value.map(p => p.date.slice(5)),
+  datasets: [{
+    label: 'Peso (kg)',
+    data: weightChartPoints.value.map(p => Number(p.weightKg)),
+    borderColor: '#10b981',
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    tension: 0.35,
+    fill: true,
+    pointRadius: 4,
+    pointBackgroundColor: '#10b981',
+  }]
+}))
+
+const weightChartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+}
 
 const latestDate = computed(() => taskStore.lifeAssessments[0]?.date || '')
 

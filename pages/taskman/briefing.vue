@@ -408,7 +408,7 @@
 
         </main>
 
-        <!-- Fila Cockpit Diario: Brain Dump + Sueño (7d) & Clima Emocional -->
+        <!-- Fila Cockpit Diario: Brain Dump + Sueño (7d) & Clima Emocional + Alena Insights + Correos importantes -->
         <section class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 mt-5 pb-6 shrink-0">
           <BrainDumpCard compact />
 
@@ -476,6 +476,57 @@
               </div>
             </div>
           </div>
+
+          <AlenaInsightsCard compact />
+
+          <!-- Correos importantes (Gmail read-only incremental) -->
+          <div class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold">Correos importantes</h3>
+                <p class="text-[11px] text-muted-foreground">Bandeja prioritaria sin leer (Gmail solo lectura).</p>
+              </div>
+              <button
+                v-if="gmailConnected"
+                type="button"
+                @click="fetchImportantEmails"
+                class="text-xs text-primary hover:underline cursor-pointer"
+              >
+                Refrescar
+              </button>
+            </div>
+
+            <div v-if="gmailLoading" class="py-4 text-center text-xs text-muted-foreground">
+              Consultando Gmail...
+            </div>
+            <div v-else-if="!gmailConnected" class="p-4 rounded-2xl bg-secondary/30 border border-dashed border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs text-muted-foreground">Conecta Gmail para ver correos importantes sin salir de tu briefing.</p>
+              <button
+                type="button"
+                @click="connectGmail"
+                class="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-95 active:scale-[0.97] transition-all shrink-0 cursor-pointer"
+              >
+                Conectar Gmail
+              </button>
+            </div>
+            <div v-else-if="importantEmails.length === 0" class="py-4 text-center text-xs text-muted-foreground">
+              Sin correos importantes pendientes por leer.
+            </div>
+            <div v-else class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <a
+                v-for="mail in importantEmails"
+                :key="mail.id"
+                :href="mail.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block p-3 rounded-2xl bg-background/60 border border-border/40 hover:border-primary/50 transition-colors"
+              >
+                <p class="text-xs font-bold text-foreground truncate">{{ mail.subject }}</p>
+                <p class="text-[10px] text-muted-foreground truncate mt-0.5">{{ mail.from }}</p>
+                <p v-if="mail.snippet" class="text-[11px] text-muted-foreground/90 line-clamp-1 mt-1">{{ mail.snippet }}</p>
+              </a>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -504,6 +555,7 @@ import { useTaskStore, type Habit, type Task } from '~/stores/tasks'
 import { useAuthStore } from '~/stores/auth'
 import { useFinanceStore } from '~/stores/finance'
 import { calculateHabitStreak, getLocalTodayStr } from '~/utils/date'
+import { toast } from 'vue-sonner'
 import api from '~/utils/api'
 import confetti from 'canvas-confetti'
 
@@ -968,6 +1020,37 @@ const selectMood = async (mood: 'soleado' | 'despejado' | 'nublado' | 'lluvia' |
   await taskStore.saveTodayCheckin({ date: getLocalTodayStr(), mood });
 }
 
+// --- Correos importantes (Gmail read-only) ---
+const gmailConnected = ref(false)
+const gmailLoading = ref(false)
+const importantEmails = ref<Array<{ id: string; subject: string; from: string; snippet: string; link: string }>>([])
+
+const fetchImportantEmails = async () => {
+  gmailLoading.value = true
+  try {
+    const res = await api.get('/oauth/google/important-emails')
+    gmailConnected.value = Boolean(res.data?.connected)
+    importantEmails.value = Array.isArray(res.data?.data) ? res.data.data : []
+  } catch {
+    gmailConnected.value = false
+    importantEmails.value = []
+  } finally {
+    gmailLoading.value = false
+  }
+}
+
+const connectGmail = async () => {
+  try {
+    const res = await api.post('/auth/google/gmail-ticket')
+    if (res.data?.success && res.data.ticket) {
+      const baseUrl = api.defaults.baseURL?.replace('/api', '') || ''
+      window.location.href = `${baseUrl}/api/auth/google/gmail?ticket=${res.data.ticket}`
+    }
+  } catch {
+    toast.error('No se pudo iniciar la conexión con Gmail')
+  }
+}
+
 function triggerConfetti(event: MouseEvent) {
   const rect = (event.target as HTMLElement).getBoundingClientRect();
   const x = (rect.left + rect.width / 2) / window.innerWidth;
@@ -1039,9 +1122,23 @@ onMounted(async () => {
   taskStore.fetchHabits()
   taskStore.fetchProjects()
   taskStore.fetchCheckins(14)
+  taskStore.fetchVaultDocuments()
+  taskStore.fetchLifeAssessments()
   financeStore.fetchAccounts()
   financeStore.fetchSubscriptions()
   financeStore.fetchWishlistItems()
+  fetchImportantEmails()
+
+  if (typeof window !== 'undefined') {
+    const hash = window.location.hash
+    if (hash.includes('gmail=connected')) {
+      toast.success('Gmail conectado correctamente')
+      window.location.hash = ''
+    } else if (hash.includes('gmail=failed')) {
+      toast.error('No se pudo conectar Gmail. Intenta de nuevo.')
+      window.location.hash = ''
+    }
+  }
   await fetchTodayEvents()
 })
 

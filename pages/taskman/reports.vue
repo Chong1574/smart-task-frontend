@@ -38,7 +38,7 @@
 
     <!-- 4 KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-primary text-primary-foreground rounded-3xl p-6 shadow-md shadow-primary/20 flex flex-col justify-between gap-3">
+      <div class="stagger-item bg-primary text-primary-foreground rounded-3xl p-6 shadow-md shadow-primary/20 flex flex-col justify-between gap-3" style="--stagger-idx: 0">
         <span class="text-xs font-semibold opacity-90 uppercase tracking-wider">Horas completadas ({{ weeksRange }} sem)</span>
         <div>
           <p class="text-3xl font-bold font-mono tabular-nums">{{ totalHoursCompleted.toFixed(1) }}h</p>
@@ -48,7 +48,7 @@
         </div>
       </div>
 
-      <div class="bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3">
+      <div class="stagger-item bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3" style="--stagger-idx: 1">
         <span class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cumplimiento a tiempo</span>
         <div>
           <p class="text-3xl font-bold font-mono tabular-nums">{{ onTimeRate }}%</p>
@@ -56,7 +56,7 @@
         </div>
       </div>
 
-      <div class="bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3">
+      <div class="stagger-item bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3" style="--stagger-idx: 2">
         <span class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Mejor semana</span>
         <div>
           <p class="text-3xl font-bold font-mono tabular-nums">{{ bestWeek.hours.toFixed(1) }}h</p>
@@ -64,7 +64,7 @@
         </div>
       </div>
 
-      <div class="bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3">
+      <div class="stagger-item bg-card border border-border/40 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-3" style="--stagger-idx: 3">
         <span class="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Presupuesto ejecutado</span>
         <div>
           <p class="text-2xl font-bold font-mono tabular-nums" :class="totalFinalCost > totalBudget && totalBudget > 0 ? 'text-destructive' : 'text-foreground'">
