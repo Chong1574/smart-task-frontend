@@ -408,11 +408,11 @@
 
         </main>
 
-        <!-- Fila Cockpit Diario: Brain Dump + Sueño (7d) & Clima Emocional + Alena Insights + Correos importantes -->
-        <section class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 mt-5 pb-6 shrink-0">
-          <BrainDumpCard compact />
+        <!-- Fila Cockpit Diario: Brain Dump & Alena (solo Admin) + Sueño & Correos (Premium/Admin) -->
+        <section v-if="authStore.isAdmin || authStore.isPremium" class="w-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 mt-5 pb-6 shrink-0">
+          <BrainDumpCard v-if="authStore.isAdmin" compact />
 
-          <div class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div v-if="authStore.isPremium" class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-4">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-base md:text-lg font-serif font-bold">Sueño & Clima del Día</h3>
@@ -477,10 +477,10 @@
             </div>
           </div>
 
-          <AlenaInsightsCard compact />
+          <AlenaInsightsCard v-if="authStore.isAdmin" compact />
 
-          <!-- Correos importantes (Gmail read-only incremental) -->
-          <div class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-3">
+          <!-- Correos importantes (Gmail read-only incremental · Premium / Admin) -->
+          <div v-if="authStore.isPremium" class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold">Correos importantes</h3>
@@ -1121,25 +1121,28 @@ onMounted(async () => {
   taskStore.fetchTasks()
   taskStore.fetchHabits()
   taskStore.fetchProjects()
-  taskStore.fetchCheckins(14)
-  taskStore.fetchVaultDocuments()
-  taskStore.fetchLifeAssessments()
   financeStore.fetchAccounts()
   financeStore.fetchSubscriptions()
   financeStore.fetchWishlistItems()
-  fetchImportantEmails()
 
-  if (typeof window !== 'undefined') {
-    const hash = window.location.hash
-    if (hash.includes('gmail=connected')) {
-      toast.success('Gmail conectado correctamente')
-      window.location.hash = ''
-    } else if (hash.includes('gmail=failed')) {
-      toast.error('No se pudo conectar Gmail. Intenta de nuevo.')
-      window.location.hash = ''
+  if (authStore.isPremium) {
+    taskStore.fetchCheckins(14)
+    taskStore.fetchVaultDocuments()
+    taskStore.fetchLifeAssessments()
+    fetchImportantEmails()
+
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash
+      if (hash.includes('gmail=connected')) {
+        toast.success('Gmail conectado correctamente')
+        window.location.hash = ''
+      } else if (hash.includes('gmail=failed')) {
+        toast.error('No se pudo conectar Gmail. Intenta de nuevo.')
+        window.location.hash = ''
+      }
     }
+    await fetchTodayEvents()
   }
-  await fetchTodayEvents()
 })
 
 onUnmounted(() => {

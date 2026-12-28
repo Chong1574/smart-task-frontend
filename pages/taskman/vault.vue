@@ -1,5 +1,10 @@
 <template>
-  <div class="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 max-w-6xl mx-auto">
+  <PremiumGate
+    v-if="!authStore.isPremium"
+    title="Bóveda Documental (R2)"
+    description="El almacenamiento privado de pólizas, contratos, garantías y alertas de vencimiento está disponible en Plan Premium."
+  />
+  <div v-else class="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 max-w-6xl mx-auto">
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -220,11 +225,13 @@ import { useRoute } from 'vue-router'
 import { FolderLock, FileText, Plus, ExternalLink, Pencil, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useTaskStore, type VaultDocument } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 import { useFinanceStore } from '~/stores/finance'
 import { useConfirmStore } from '~/stores/confirm'
 
 const route = useRoute()
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 const financeStore = useFinanceStore()
 const confirmStore = useConfirmStore()
 
@@ -264,6 +271,7 @@ const form = ref<Partial<VaultDocument>>({
 })
 
 onMounted(async () => {
+  if (!authStore.isPremium) return
   await Promise.all([
     taskStore.fetchVaultDocuments(),
     financeStore.fetchVehicles?.() ?? Promise.resolve(),

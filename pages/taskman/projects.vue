@@ -33,6 +33,34 @@
           Aún no tienes metas registradas. Crea una para dar seguimiento a tus objetivos de largo plazo.
         </div>
 
+        <!-- Lista simple para plan Free -->
+        <div v-else-if="!authStore.isPremium" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div
+            v-for="goal in taskStore.goals"
+            :key="'free-' + goal.id"
+            class="bg-card border border-border/40 rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-3"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h3 class="font-bold text-base leading-snug">{{ goal.name }}</h3>
+                <button @click="openEditGoal(goal)" class="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-secondary transition-colors cursor-pointer" title="Editar meta">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+              </div>
+              <p v-if="goal.description" class="text-xs text-muted-foreground line-clamp-2 mb-2">{{ goal.description }}</p>
+            </div>
+            <div class="space-y-2 pt-2 border-t border-border/30">
+              <div class="flex justify-between items-center text-xs text-muted-foreground">
+                <span>{{ getGoalLinkedCounts(goal) }}</span>
+                <span class="font-bold text-foreground">{{ getGoalProgress(goal) }}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+                <div class="h-full bg-primary rounded-full transition-all duration-300" :style="{ width: `${getGoalProgress(goal)}%` }"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div v-else class="space-y-5">
           <!-- Bloque Trabajo & Sistemas -->
           <div class="space-y-3">
@@ -241,8 +269,8 @@
             <label class="block text-sm font-medium mb-1">Descripción (Opcional)</label>
             <textarea v-model="goalForm.description" maxlength="500" rows="3" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" placeholder="Por qué es importante y cómo medirás el éxito..."></textarea>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div>
+          <div :class="authStore.isPremium ? 'grid grid-cols-2 gap-4' : ''">
+            <div v-if="authStore.isPremium">
               <label class="block text-sm font-medium mb-1">Dominio</label>
               <select v-model="goalForm.domain" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow">
                 <option value="work">Trabajo y Sistemas</option>
@@ -258,7 +286,7 @@
               </select>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-3">
+          <div v-if="authStore.isPremium" class="grid grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-medium mb-1">Actual</label>
               <input v-model.number="goalForm.currentValue" type="number" min="0" class="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
@@ -416,10 +444,12 @@ import { ref, computed, onMounted } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { useTaskStore, type Goal, type Task } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 import { useConfirmStore } from '~/stores/confirm'
 import { getLocalTodayStr, parseLocalDateToIso } from '~/utils/date'
 
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 const confirmStore = useConfirmStore()
 
 interface ProjectColorDef {

@@ -21,6 +21,9 @@ export const useAuthStore = defineStore('auth', {
     getters: {
         isAuthenticated: (state) => !!state.token,
         hasCalendarConnected: (state) => !!state.user?.hasCalendarConnected,
+        isAdmin: (state) => state.user?.role === 'admin',
+        isPremium: (state) => state.user?.role === 'admin' || state.user?.plan === 'premium',
+        isFree: (state) => !(state.user?.role === 'admin' || state.user?.plan === 'premium'),
     },
 
     actions: {
@@ -61,8 +64,8 @@ export const useAuthStore = defineStore('auth', {
                 this.token = token;
                 setMemoryToken(token);
 
-                // Hidratar role/plan desde /auth/me una sola vez si falta el rol en caché
-                if (this.token && !this.user?.role && typeof window !== 'undefined') {
+                // Hidratar role/plan desde /auth/me una sola vez si falta el rol o el plan en caché
+                if (this.token && (!this.user?.role || !this.user?.plan) && typeof window !== 'undefined') {
                     try {
                         const res = await api.get('/auth/me');
                         if (res.data?.success && res.data.data) {

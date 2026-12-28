@@ -145,8 +145,8 @@
         </div>
       </div>
 
-      <!-- Tu año, día por día -->
-      <div class="bg-card border border-border/40 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
+      <!-- Tu año, día por día (Premium / Admin) -->
+      <div v-if="authStore.isPremium" class="bg-card border border-border/40 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-xl font-bold">Tu año, día por día</h2>
@@ -210,7 +210,7 @@
                 <option value="CUSTOM">Personalizada</option>
               </select>
             </div>
-            <div>
+            <div v-if="authStore.isPremium">
               <label class="block text-sm font-medium mb-1">Dominio</label>
               <select v-model="newHabit.domain" class="w-full rounded-xl border border-border bg-background px-3 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow text-sm">
                 <option value="life">Vida Personal</option>
@@ -218,7 +218,7 @@
               </select>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div v-if="authStore.isPremium" class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-sm font-medium mb-1">Meta diaria</label>
               <input v-model.number="newHabit.targetValue" type="number" min="1" step="1" class="w-full rounded-xl border border-border bg-background px-3 py-2 focus:ring-2 focus:ring-primary focus:outline-none text-sm" placeholder="1 = binario" />
@@ -247,11 +247,13 @@ import { useRoute } from 'vue-router'
 import { Flame, CheckCircle2, Clock, Sprout, Sparkles } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useTaskStore, type Habit } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 import { calculateHabitStreak, getLocalTodayStr } from '~/utils/date'
 import confetti from 'canvas-confetti'
 
 const route = useRoute()
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 const currentYear = new Date().getFullYear()
 
 const showHabitModal = ref(false)
@@ -301,7 +303,7 @@ const submitHabit = async () => {
 }
 
 onMounted(() => {
-  taskStore.fetchHabits('year')
+  taskStore.fetchHabits(authStore.isPremium ? 'year' : undefined)
   if (route.query.action === 'new') showHabitModal.value = true
 })
 

@@ -12,30 +12,38 @@
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button
-              v-if="editLayout"
-              type="button"
-              @click="resetLayout"
-              class="px-3.5 py-2 rounded-xl bg-background/80 border border-border/60 text-xs font-semibold hover:bg-secondary cursor-pointer"
+            <span
+              v-if="authStore.isFree"
+              class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-secondary/80 text-muted-foreground border border-border/60"
             >
-              Restaurar
-            </button>
-            <button
-              type="button"
-              @click="editLayout = !editLayout"
-              class="px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-[0.97]"
-              :class="editLayout ? 'bg-primary text-primary-foreground border-primary' : 'bg-background/80 border-border/60 hover:border-primary/40 text-foreground'"
-            >
-              {{ editLayout ? 'Listo' : 'Personalizar vista' }}
-            </button>
+              Plan Free · Básico
+            </span>
+            <template v-else>
+              <button
+                v-if="editLayout"
+                type="button"
+                @click="resetLayout"
+                class="px-3.5 py-2 rounded-xl bg-background/80 border border-border/60 text-xs font-semibold hover:bg-secondary cursor-pointer"
+              >
+                Restaurar
+              </button>
+              <button
+                type="button"
+                @click="editLayout = !editLayout"
+                class="px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer active:scale-[0.97]"
+                :class="editLayout ? 'bg-primary text-primary-foreground border-primary' : 'bg-background/80 border-border/60 hover:border-primary/40 text-foreground'"
+              >
+                {{ editLayout ? 'Listo' : 'Personalizar vista' }}
+              </button>
+            </template>
           </div>
         </div>
         <div class="absolute right-0 top-0 w-64 h-64 bg-primary/20 blur-[80px] rounded-full translate-x-1/3 -translate-y-1/3"></div>
         <div class="absolute right-32 bottom-0 w-48 h-48 bg-orange-400/20 blur-[60px] rounded-full translate-x-1/2 translate-y-1/3"></div>
       </div>
 
-      <!-- Barra horizontal "Ahora" con bloques de hoy -->
-      <div class="bg-card border border-border/40 rounded-2xl px-4 py-3 shadow-xs flex items-center gap-3 overflow-x-auto">
+      <!-- Barra horizontal "Ahora" con bloques de hoy (Premium / Admin) -->
+      <div v-if="authStore.isPremium" class="bg-card border border-border/40 rounded-2xl px-4 py-3 shadow-xs flex items-center gap-3 overflow-x-auto">
         <div class="flex items-center gap-2 shrink-0 pr-3 border-r border-border/50">
           <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
           <span class="text-xs font-bold whitespace-nowrap">Hoy · {{ todayShortLabel }}</span>
@@ -60,7 +68,7 @@
       </div>
 
       <!-- Paleta de widgets en modo edición -->
-      <div v-if="editLayout" class="bg-card border border-primary/30 rounded-2xl p-4 flex flex-wrap items-center gap-2">
+      <div v-if="editLayout && authStore.isPremium" class="bg-card border border-primary/30 rounded-2xl p-4 flex flex-wrap items-center gap-2">
         <span class="text-xs font-bold text-primary mr-2">Widgets visibles (arrastra para reordenar):</span>
         <button
           v-for="w in layoutWidgets"
@@ -91,7 +99,7 @@
           @dragend="dragWidgetId = null"
         >
           <!-- Controles de reordenamiento -->
-          <div v-if="editLayout" class="flex items-center justify-between px-3 py-1.5 mb-1.5 rounded-xl bg-primary/10 text-[11px] font-bold text-primary">
+          <div v-if="editLayout && authStore.isPremium" class="flex items-center justify-between px-3 py-1.5 mb-1.5 rounded-xl bg-primary/10 text-[11px] font-bold text-primary">
             <span>⋮⋮ {{ w.label }}</span>
             <div class="flex items-center gap-1">
               <button type="button" @click="moveWidget(w.id, -1)" :disabled="wIdx === 0" class="px-1.5 py-0.5 rounded bg-background/80 disabled:opacity-30 cursor-pointer">↑</button>
@@ -120,13 +128,13 @@
                 <span class="text-[11px] text-muted-foreground block truncate">Wallet</span>
               </div>
             </button>
-            <button @click="$router.push('/taskman/vault?action=new')" class="bg-card hover:bg-secondary/50 border border-border/40 px-4 py-3 rounded-2xl flex items-center gap-3 transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer text-left group">
+            <button @click="$router.push(authStore.isPremium ? '/taskman/vault?action=new' : '/taskman/garage')" class="bg-card hover:bg-secondary/50 border border-border/40 px-4 py-3 rounded-2xl flex items-center gap-3 transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer text-left group">
               <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
               </div>
               <div class="min-w-0">
-                <span class="font-semibold text-sm block truncate">Subir Documento</span>
-                <span class="text-[11px] text-muted-foreground block truncate">Bóveda R2</span>
+                <span class="font-semibold text-sm block truncate">{{ authStore.isPremium ? 'Subir Documento' : 'Garage' }}</span>
+                <span class="text-[11px] text-muted-foreground block truncate">{{ authStore.isPremium ? 'Bóveda R2' : 'Vehículos' }}</span>
               </div>
             </button>
             <button @click="$router.push('/taskman/briefing')" class="bg-card hover:bg-secondary/50 border border-border/40 px-4 py-3 rounded-2xl flex items-center gap-3 transition-all shadow-sm hover:shadow-md active:scale-[0.98] cursor-pointer text-left group">
@@ -140,11 +148,11 @@
             </button>
           </div>
 
-          <!-- Widget: Qué notó Alena -->
-          <AlenaInsightsCard v-else-if="w.id === 'alena_insights'" />
+          <!-- Widget: Qué notó Alena (solo Admin) -->
+          <AlenaInsightsCard v-else-if="w.id === 'alena_insights' && authStore.isAdmin" />
 
-          <!-- Widget: Vacía tu cabeza -->
-          <BrainDumpCard v-else-if="w.id === 'brain_dump'" />
+          <!-- Widget: Vacía tu cabeza (solo Admin) -->
+          <BrainDumpCard v-else-if="w.id === 'brain_dump' && authStore.isAdmin" />
 
           <!-- Widget: Métricas / Resumen -->
           <div v-else-if="w.id === 'metrics'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -280,9 +288,9 @@
       </div>
     </div>
 
-    <!-- Modal rápido Brain Dump (desde Ctrl+K) -->
+    <!-- Modal rápido Brain Dump (solo Admin, desde Ctrl+K) -->
     <Transition name="modal">
-      <div v-if="showBrainDumpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" @click.self="showBrainDumpModal = false">
+      <div v-if="showBrainDumpModal && authStore.isAdmin" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" @click.self="showBrainDumpModal = false">
         <div class="modal-panel w-full max-w-xl relative">
           <button type="button" @click="showBrainDumpModal = false" class="absolute top-4 right-4 z-10 text-muted-foreground hover:text-foreground">✕</button>
           <BrainDumpCard @applied="showBrainDumpModal = false" />
@@ -457,7 +465,22 @@ const editLayout = ref(false)
 const dragWidgetId = ref<string | null>(null)
 const layoutWidgets = ref<DashboardWidget[]>(DEFAULT_WIDGETS.map(w => ({ ...w })))
 
-const visibleWidgets = computed(() => layoutWidgets.value.filter(w => w.visible))
+const allowedWidgetIds = computed(() => {
+  if (authStore.isAdmin) {
+    return new Set(DEFAULT_WIDGETS.map(w => w.id))
+  }
+  if (authStore.isPremium) {
+    return new Set(DEFAULT_WIDGETS.filter(w => w.id !== 'alena_insights' && w.id !== 'brain_dump').map(w => w.id))
+  }
+  return new Set(['quick_actions', 'metrics', 'upcoming_tasks', 'garage', 'accounts'])
+})
+
+const visibleWidgets = computed(() => {
+  if (authStore.isFree) {
+    return DEFAULT_WIDGETS.filter(w => allowedWidgetIds.value.has(w.id))
+  }
+  return layoutWidgets.value.filter(w => w.visible && allowedWidgetIds.value.has(w.id))
+})
 
 const persistLayout = () => {
   if (typeof window === 'undefined') return
@@ -564,15 +587,17 @@ onMounted(async () => {
   if (!authStore.token) return
   restoreLayoutFromStorage()
   showDashboard.value = true
-  if (route.query.action === 'braindump') showBrainDumpModal.value = true
-  await Promise.all([
+  if (route.query.action === 'braindump' && authStore.isAdmin) showBrainDumpModal.value = true
+  const loaders: Promise<any>[] = [
     taskStore.fetchTasks(),
     taskStore.fetchProjects(),
     taskStore.fetchHabits(),
-    taskStore.fetchVaultDocuments(),
-    taskStore.fetchLifeAssessments(),
-    financeStore.initialize()
-  ])
+    financeStore.initialize(),
+  ]
+  if (authStore.isPremium) {
+    loaders.push(taskStore.fetchVaultDocuments(), taskStore.fetchLifeAssessments())
+  }
+  await Promise.all(loaders)
 })
 
 // Proyectos

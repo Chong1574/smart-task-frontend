@@ -1,5 +1,10 @@
 <template>
-  <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
+  <PremiumGate
+    v-if="!authStore.isPremium"
+    title="Mi Vida & Cuerpo"
+    description="La Rueda de la Vida, el mapa anual combinado y el registro de peso y entrenamiento están disponibles en Plan Premium."
+  />
+  <div v-else class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <h1 class="text-3xl font-serif font-bold">Mi Vida</h1>
@@ -267,11 +272,13 @@ import {
 } from 'chart.js'
 import { Line as LineChart } from 'vue-chartjs'
 import { useTaskStore, type LifeScores } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 import { getLocalTodayStr } from '~/utils/date'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip)
 
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 
 const AREAS: Array<{ key: keyof LifeScores; label: string; color: string }> = [
   { key: 'cuerpo', label: 'Cuerpo', color: '#10b981' },
@@ -300,6 +307,7 @@ const scheduling = ref(false)
 const currentYear = new Date().getFullYear()
 
 onMounted(async () => {
+  if (!authStore.isPremium) return
   await Promise.all([
     taskStore.fetchLifeAssessments(),
     taskStore.fetchHabits('year'),

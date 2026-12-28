@@ -21,9 +21,9 @@
       <!-- Navigation Tabs -->
       <FinanceNavigation />
 
-      <!-- Grafo visual de cuentas conectadas -->
+      <!-- Grafo visual de cuentas conectadas (Premium / Admin) -->
       <WalletAccountsGraph
-        v-if="financeStore.accounts.length > 0"
+        v-if="authStore.isPremium && financeStore.accounts.length > 0"
         :accounts="financeStore.accounts"
         :total-balance="financeStore.totalBalance"
         @select-account="openHistory"
@@ -1410,9 +1410,11 @@ import { toast } from 'vue-sonner'
 import { onKeyStroke } from '@vueuse/core'
 import { isIncomingPairedTransaction } from '~/utils/date'
 import { useFinanceStore } from '~/stores/finance'
+import { useAuthStore } from '~/stores/auth'
 import type { Account, AccountType, TransactionType } from '~/stores/finance'
 
 const financeStore = useFinanceStore()
+const authStore = useAuthStore()
 
 // Búsquedas O(1) por ID para evitar Array.find() por cada fila de transacción
 const accountByIdMap = computed(() => new Map(financeStore.accounts.map(a => [a.id, a])))

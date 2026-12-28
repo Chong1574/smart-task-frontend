@@ -1,5 +1,10 @@
 <template>
-  <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
+  <PremiumGate
+    v-if="!authStore.isPremium"
+    title="Reportes de Ejecución"
+    description="Las gráficas de productividad semanal, tasa de cumplimiento, burn por proyecto y exportación CSV están disponibles en Plan Premium."
+  />
+  <div v-else class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-6xl mx-auto">
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -190,13 +195,16 @@ import {
 } from 'chart.js'
 import { Bar, Line as LineChart } from 'vue-chartjs'
 import { useTaskStore } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Filler, Tooltip, Legend)
 
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 const weeksRange = ref<6 | 12>(6)
 
 onMounted(() => {
+  if (!authStore.isPremium) return
   taskStore.fetchTasks()
   taskStore.fetchProjects()
 })

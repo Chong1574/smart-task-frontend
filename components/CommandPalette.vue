@@ -97,6 +97,7 @@ import {
   FolderLock
 } from 'lucide-vue-next'
 import { useTaskStore } from '~/stores/tasks'
+import { useAuthStore } from '~/stores/auth'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{
@@ -106,6 +107,7 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const taskStore = useTaskStore()
+const authStore = useAuthStore()
 
 const query = ref('')
 const selectedIndex = ref(0)
@@ -121,7 +123,7 @@ watch(() => props.open, async (isOpen) => {
     if (taskStore.projects.length === 0) taskStore.fetchProjects()
     if (taskStore.goals.length === 0) taskStore.fetchGoals()
     if (taskStore.habits.length === 0) taskStore.fetchHabits()
-    if (taskStore.vaultDocuments.length === 0) taskStore.fetchVaultDocuments()
+    if (authStore.isPremium && taskStore.vaultDocuments.length === 0) taskStore.fetchVaultDocuments()
     await nextTick()
     inputRef.value?.focus()
   }
@@ -138,25 +140,44 @@ interface PaletteItem {
   flatIdx?: number
 }
 
-const navAndActions = computed<PaletteItem[]>(() => [
-  { id: 'act-task', group: 'Acciones rápidas', title: 'Nueva tarea', subtitle: 'Abrir formulario en Actividades', badge: '+ Crear', icon: Plus, action: () => { router.push('/taskman/activities?action=new'); close() } },
-  { id: 'act-timeline', group: 'Acciones rápidas', title: 'Abrir Timeline del día', subtitle: 'Arrastra bloques horarios y dependencias', icon: CalendarClock, action: () => { router.push('/taskman/activities?view=timeline'); close() } },
-  { id: 'act-braindump', group: 'Acciones rápidas', title: 'Vacía tu cabeza (Brain Dump)', subtitle: 'Clasificar notas con IA / Alena', badge: 'IA', icon: Sparkles, action: () => { router.push('/taskman?action=braindump'); close() } },
-  { id: 'act-expense', group: 'Acciones rápidas', title: 'Nuevo gasto o ingreso', subtitle: 'Registrar movimiento en Wallet', icon: TrendingUp, action: () => { router.push('/taskman/wallet?action=new_transaction'); close() } },
-  { id: 'act-habit', group: 'Acciones rápidas', title: 'Nuevo hábito', subtitle: 'Binario o cuantitativo', icon: Activity, action: () => { router.push('/taskman/habits?action=new'); close() } },
-  { id: 'act-vault', group: 'Acciones rápidas', title: 'Subir documento a Bóveda', subtitle: 'Pólizas, contratos, garantías (R2)', icon: FolderLock, action: () => { router.push('/taskman/vault?action=new'); close() } },
-  { id: 'act-theme', group: 'Acciones rápidas', title: 'Cambiar tema (Claro / Oscuro)', subtitle: 'Transición circular', icon: SunMoon, action: () => { emit('toggle-theme'); close() } },
-  { id: 'nav-home', group: 'Navegación', title: 'Dashboard', icon: LayoutDashboard, action: () => { router.push('/taskman'); close() } },
-  { id: 'nav-briefing', group: 'Navegación', title: 'Briefing Diario', icon: Sunrise, action: () => { router.push('/taskman/briefing'); close() } },
-  { id: 'nav-activities', group: 'Navegación', title: 'Actividades', icon: CheckSquare, action: () => { router.push('/taskman/activities'); close() } },
-  { id: 'nav-projects', group: 'Navegación', title: 'Proyectos y Metas', icon: Target, action: () => { router.push('/taskman/projects'); close() } },
-  { id: 'nav-habits', group: 'Navegación', title: 'Hábitos', icon: Activity, action: () => { router.push('/taskman/habits'); close() } },
-  { id: 'nav-reports', group: 'Navegación', title: 'Reportes', subtitle: 'Horas, cumplimiento y burn por proyecto', icon: BarChart3, action: () => { router.push('/taskman/reports'); close() } },
-  { id: 'nav-life', group: 'Navegación', title: 'Mi Vida', subtitle: 'Rueda de la Vida y mapa anual', icon: Compass, action: () => { router.push('/taskman/life'); close() } },
-  { id: 'nav-vault', group: 'Navegación', title: 'Bóveda Documental', subtitle: 'Segundo cerebro y vencimientos', icon: FolderLock, action: () => { router.push('/taskman/vault'); close() } },
-  { id: 'nav-wallet', group: 'Navegación', title: 'Wallet & Finanzas', icon: TrendingUp, action: () => { router.push('/taskman/wallet'); close() } },
-  { id: 'nav-garage', group: 'Navegación', title: 'Garage', icon: Car, action: () => { router.push('/taskman/garage'); close() } },
-])
+const navAndActions = computed<PaletteItem[]>(() => {
+  const items: PaletteItem[] = [
+    { id: 'act-task', group: 'Acciones rápidas', title: 'Nueva tarea', subtitle: 'Abrir formulario en Actividades', badge: '+ Crear', icon: Plus, action: () => { router.push('/taskman/activities?action=new'); close() } },
+    { id: 'act-expense', group: 'Acciones rápidas', title: 'Nuevo gasto o ingreso', subtitle: 'Registrar movimiento en Wallet', icon: TrendingUp, action: () => { router.push('/taskman/wallet?action=new_transaction'); close() } },
+    { id: 'act-habit', group: 'Acciones rápidas', title: 'Nuevo hábito', subtitle: 'Seguimiento diario', icon: Activity, action: () => { router.push('/taskman/habits?action=new'); close() } },
+    { id: 'act-theme', group: 'Acciones rápidas', title: 'Cambiar tema (Claro / Oscuro)', subtitle: 'Transición circular', icon: SunMoon, action: () => { emit('toggle-theme'); close() } },
+  ]
+  if (authStore.isPremium) {
+    items.splice(1, 0,
+      { id: 'act-timeline', group: 'Acciones rápidas', title: 'Abrir Timeline del día', subtitle: 'Arrastra bloques horarios y dependencias', icon: CalendarClock, action: () => { router.push('/taskman/activities?view=timeline'); close() } },
+      { id: 'act-vault', group: 'Acciones rápidas', title: 'Subir documento a Bóveda', subtitle: 'Pólizas, contratos, garantías (R2)', icon: FolderLock, action: () => { router.push('/taskman/vault?action=new'); close() } },
+    )
+  }
+  if (authStore.isAdmin) {
+    items.splice(2, 0,
+      { id: 'act-braindump', group: 'Acciones rápidas', title: 'Vacía tu cabeza (Brain Dump)', subtitle: 'Clasificar notas con IA / Alena', badge: 'Admin', icon: Sparkles, action: () => { router.push('/taskman?action=braindump'); close() } },
+    )
+  }
+  items.push(
+    { id: 'nav-home', group: 'Navegación', title: 'Dashboard', icon: LayoutDashboard, action: () => { router.push('/taskman'); close() } },
+    { id: 'nav-briefing', group: 'Navegación', title: 'Briefing Diario', icon: Sunrise, action: () => { router.push('/taskman/briefing'); close() } },
+    { id: 'nav-activities', group: 'Navegación', title: 'Actividades', icon: CheckSquare, action: () => { router.push('/taskman/activities'); close() } },
+    { id: 'nav-projects', group: 'Navegación', title: 'Proyectos y Metas', icon: Target, action: () => { router.push('/taskman/projects'); close() } },
+    { id: 'nav-habits', group: 'Navegación', title: 'Hábitos', icon: Activity, action: () => { router.push('/taskman/habits'); close() } },
+  )
+  if (authStore.isPremium) {
+    items.push(
+      { id: 'nav-reports', group: 'Navegación', title: 'Reportes', subtitle: 'Horas, cumplimiento y burn por proyecto', icon: BarChart3, action: () => { router.push('/taskman/reports'); close() } },
+      { id: 'nav-life', group: 'Navegación', title: 'Mi Vida', subtitle: 'Rueda de la Vida y mapa anual', icon: Compass, action: () => { router.push('/taskman/life'); close() } },
+      { id: 'nav-vault', group: 'Navegación', title: 'Bóveda Documental', subtitle: 'Segundo cerebro y vencimientos', icon: FolderLock, action: () => { router.push('/taskman/vault'); close() } },
+    )
+  }
+  items.push(
+    { id: 'nav-wallet', group: 'Navegación', title: 'Wallet & Finanzas', icon: TrendingUp, action: () => { router.push('/taskman/wallet'); close() } },
+    { id: 'nav-garage', group: 'Navegación', title: 'Garage', icon: Car, action: () => { router.push('/taskman/garage'); close() } },
+  )
+  return items
+})
 
 const dynamicItems = computed<PaletteItem[]>(() => {
   const q = query.value.trim().toLowerCase()
@@ -211,18 +232,20 @@ const dynamicItems = computed<PaletteItem[]>(() => {
       })
     }
   }
-  for (const d of taskStore.vaultDocuments) {
-    const matchTags = (d.tags || []).some(t => t.toLowerCase().includes(q))
-    if (d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q) || matchTags) {
-      items.push({
-        id: `vault-${d.id}`,
-        group: 'Bóveda',
-        title: d.title,
-        subtitle: d.expiresAt ? `Vence: ${d.expiresAt}` : d.category,
-        badge: d.daysUntilExpiry !== null && d.daysUntilExpiry !== undefined && d.daysUntilExpiry <= 30 ? `${d.daysUntilExpiry}d` : undefined,
-        icon: FolderLock,
-        action: () => { router.push('/taskman/vault'); close() }
-      })
+  if (authStore.isPremium) {
+    for (const d of taskStore.vaultDocuments) {
+      const matchTags = (d.tags || []).some(t => t.toLowerCase().includes(q))
+      if (d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q) || matchTags) {
+        items.push({
+          id: `vault-${d.id}`,
+          group: 'Bóveda',
+          title: d.title,
+          subtitle: d.expiresAt ? `Vence: ${d.expiresAt}` : d.category,
+          badge: d.daysUntilExpiry !== null && d.daysUntilExpiry !== undefined && d.daysUntilExpiry <= 30 ? `${d.daysUntilExpiry}d` : undefined,
+          icon: FolderLock,
+          action: () => { router.push('/taskman/vault'); close() }
+        })
+      }
     }
   }
   return items.slice(0, 18)

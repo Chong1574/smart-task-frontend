@@ -8,8 +8,8 @@
           <p class="text-muted-foreground">Gestiona tus tareas, arrastra bloques en el Timeline o gira la Ruleta.</p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
-          <!-- Switch Lista | Timeline -->
-          <div class="inline-flex rounded-xl bg-secondary/50 p-1 border border-border/50">
+          <!-- Switch Lista | Timeline (Premium / Admin) -->
+          <div v-if="authStore.isPremium" class="inline-flex rounded-xl bg-secondary/50 p-1 border border-border/50">
             <button
               type="button"
               @click="viewMode = 'list'"
@@ -27,23 +27,25 @@
               Timeline
             </button>
           </div>
-          <button v-if="!authStore.hasCalendarConnected" @click="connectGoogleCalendar" class="bg-card hover:bg-secondary/70 text-foreground border border-border/60 px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm shadow-xs">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-            Conectar Calendario
-          </button>
-          <div v-else class="flex gap-1">
-            <button @click="showCalendarPanel = !showCalendarPanel" :class="['px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm border shadow-xs', showCalendarPanel ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' : 'bg-card hover:bg-secondary/70 text-foreground border-border/60']">
+          <template v-if="authStore.isPremium">
+            <button v-if="!authStore.hasCalendarConnected" @click="connectGoogleCalendar" class="bg-card hover:bg-secondary/70 text-foreground border border-border/60 px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm shadow-xs">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-              Calendario
+              Conectar Calendario
             </button>
-            <button @click="connectGoogleCalendar" class="px-2 py-2 rounded-xl text-muted-foreground hover:text-blue-500 hover:bg-secondary/70 border border-border/40 transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none" title="Reconectar Google Calendar" aria-label="Reconectar Google Calendar">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+            <div v-else class="flex gap-1">
+              <button @click="showCalendarPanel = !showCalendarPanel" :class="['px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm border shadow-xs', showCalendarPanel ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' : 'bg-card hover:bg-secondary/70 text-foreground border-border/60']">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                Calendario
+              </button>
+              <button @click="connectGoogleCalendar" class="px-2 py-2 rounded-xl text-muted-foreground hover:text-blue-500 hover:bg-secondary/70 border border-border/40 transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none" title="Reconectar Google Calendar" aria-label="Reconectar Google Calendar">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+              </button>
+            </div>
+            <button @click="showRoulette = true" class="bg-card hover:bg-secondary/70 text-foreground border border-border/60 px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" aria-label="Jugar ruleta de tareas">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+              Jugar Ruleta
             </button>
-          </div>
-          <button @click="showRoulette = true" class="bg-card hover:bg-secondary/70 text-foreground border border-border/60 px-3.5 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none" aria-label="Jugar ruleta de tareas">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
-            Jugar Ruleta
-          </button>
+          </template>
           <button @click="openNewTask" class="bg-primary text-primary-foreground px-4 py-2 rounded-xl font-medium shadow-sm hover:opacity-95 transition-all flex items-center gap-2 text-sm">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             Añadir Tarea
@@ -123,8 +125,8 @@
         </div>
       </div>
 
-      <!-- Vista Timeline interactiva -->
-      <TaskTimeline v-if="viewMode === 'timeline'" />
+      <!-- Vista Timeline interactiva (Premium / Admin) -->
+      <TaskTimeline v-if="viewMode === 'timeline' && authStore.isPremium" />
 
       <!-- Lista de Tareas Normal -->
       <div v-else class="bg-card border border-border/40 rounded-3xl overflow-hidden shadow-sm">
@@ -297,7 +299,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div v-if="authStore.isPremium" class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium mb-1">Presupuesto ($)</label>
               <input v-model.number="newTask.budget" type="number" min="0" step="0.01" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" placeholder="0" />
@@ -307,14 +309,14 @@
               <input v-model.number="newTask.finalCost" type="number" min="0" step="0.01" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow" placeholder="0" />
             </div>
           </div>
-          <div>
+          <div v-if="authStore.isPremium">
             <label class="block text-sm font-medium mb-1">Depende de otra tarea (Opcional)</label>
             <select v-model="newTask.dependsOnTaskId" class="w-full rounded-xl border border-border bg-background px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none transition-shadow">
               <option :value="null">Sin dependencia</option>
               <option v-for="t in dependencyCandidates" :key="t.id" :value="t.id">{{ t.title }}</option>
             </select>
           </div>
-          <label class="flex items-center gap-3 p-3 border border-border/50 rounded-xl cursor-pointer hover:bg-secondary/20 transition-colors mt-2">
+          <label v-if="authStore.isPremium" class="flex items-center gap-3 p-3 border border-border/50 rounded-xl cursor-pointer hover:bg-secondary/20 transition-colors mt-2">
             <input v-model="newTask.auto_distribute" type="checkbox" class="w-5 h-5 rounded text-primary focus:ring-primary" />
             <div class="flex flex-col">
               <span class="font-medium text-sm">Distribución Inteligente en Calendario</span>
@@ -351,7 +353,7 @@ onMounted(() => {
   taskStore.fetchTasks()
   taskStore.fetchProjects()
 
-  if (route.query.view === 'timeline') viewMode.value = 'timeline'
+  if (route.query.view === 'timeline' && authStore.isPremium) viewMode.value = 'timeline'
   if (route.query.action === 'new') openNewTask()
 
   // Manejar resultado del callback de calendario (#calendar=connected|failed)
@@ -437,7 +439,7 @@ const openNewTask = () => {
     budget: 0,
     finalCost: 0,
     dependsOnTaskId: null,
-    auto_distribute: true,
+    auto_distribute: authStore.isPremium,
     status: 'pending'
   }
   taskHours.value = 0
@@ -472,6 +474,10 @@ const submitTask = async () => {
   if (newTask.value.duration_minutes === 0) newTask.value.duration_minutes = 15;
 
   const payload = { ...newTask.value } as any;
+  if (!authStore.isPremium) {
+    payload.auto_distribute = false;
+    payload.dependsOnTaskId = null;
+  }
   // Normalizar deadline: '' → null, 'YYYY-MM-DD' → ISO 8601 fin-de-día local
   if (!payload.deadline) {
     payload.deadline = null;

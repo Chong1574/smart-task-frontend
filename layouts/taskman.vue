@@ -39,8 +39,9 @@
 
       <!-- Navegación Scrollable (Tanto links principales como administración) -->
       <div class="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar px-2.5 lg:px-3 py-3 space-y-4 min-h-0">
-        <!-- Buscador global Ctrl+K -->
+        <!-- Buscador global Ctrl+K (Premium / Admin) -->
         <button
+          v-if="isPremium"
           type="button"
           @click="showPalette = true"
           class="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all text-xs cursor-pointer"
@@ -117,7 +118,15 @@
           <div class="w-6 h-6 shrink-0 rounded-full bg-gradient-to-tr from-primary to-orange-400 text-primary-foreground flex items-center justify-center text-[10px] font-bold uppercase shadow-xs">
             {{ displayName.slice(0,1) }}
           </div>
-          <span v-if="isSidebarOpen" class="font-medium whitespace-nowrap truncate">{{ displayName }}</span>
+          <span v-if="isSidebarOpen" class="flex items-center justify-between gap-2 flex-1 min-w-0">
+            <span class="font-medium whitespace-nowrap truncate">{{ displayName }}</span>
+            <span
+              class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border shrink-0"
+              :class="isAdmin ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25' : isPremium ? 'bg-primary/15 text-primary border-primary/25' : 'bg-secondary text-muted-foreground border-border/50'"
+            >
+              {{ isAdmin ? 'Admin' : isPremium ? 'Pro' : 'Free' }}
+            </span>
+          </span>
         </button>
         <button @click="toggleTheme($event)" class="w-full flex items-center gap-3 p-2.5 rounded-xl text-muted-foreground hover:bg-secondary transition-all cursor-pointer text-sm" :class="!isSidebarOpen ? 'justify-center px-0' : ''" :title="!isSidebarOpen ? 'Tema' : ''">
           <Moon v-if="colorMode.value === 'dark'" class="w-5 h-5 shrink-0" />
@@ -142,7 +151,7 @@
           <span>TaskMan</span>
         </NuxtLink>
         <div class="flex items-center gap-1.5">
-          <button @click="showPalette = true" class="p-2 text-muted-foreground hover:text-foreground rounded-lg transition-colors" title="Buscar (Ctrl+K)" aria-label="Buscar">
+          <button v-if="isPremium" @click="showPalette = true" class="p-2 text-muted-foreground hover:text-foreground rounded-lg transition-colors" title="Buscar (Ctrl+K)" aria-label="Buscar">
             <Search class="w-5 h-5" />
           </button>
           <NotificationBell popoverClass="fixed top-14 right-4 z-[100] shadow-2xl" />
@@ -247,15 +256,15 @@
             <Sunrise class="w-5 h-5 text-amber-500" />
             <span>Briefing Matutino</span>
           </NuxtLink>
-          <NuxtLink @click="showMobileMenu = false" to="/taskman/reports" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+          <NuxtLink v-if="isPremium" @click="showMobileMenu = false" to="/taskman/reports" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
             <BarChart3 class="w-5 h-5 text-primary" />
             <span>Reportes</span>
           </NuxtLink>
-          <NuxtLink @click="showMobileMenu = false" to="/taskman/life" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+          <NuxtLink v-if="isPremium" @click="showMobileMenu = false" to="/taskman/life" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
             <Compass class="w-5 h-5 text-emerald-500" />
             <span>Mi Vida</span>
           </NuxtLink>
-          <NuxtLink @click="showMobileMenu = false" to="/taskman/vault" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
+          <NuxtLink v-if="isPremium" @click="showMobileMenu = false" to="/taskman/vault" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-foreground text-sm font-medium transition-colors" active-class="bg-primary/10 text-primary font-bold">
             <FolderLock class="w-5 h-5 text-amber-500" />
             <span>Bóveda</span>
           </NuxtLink>
@@ -313,7 +322,7 @@
       </div>
     </div>
 
-    <CommandPalette v-model:open="showPalette" @toggle-theme="toggleTheme()" />
+    <CommandPalette v-if="isPremium" v-model:open="showPalette" @toggle-theme="toggleTheme()" />
   </div>
 </template>
 
@@ -360,7 +369,8 @@ const isSidebarOpen = ref(true)
 const showMobileMenu = ref(false)
 const showPalette = ref(false)
 
-const isAdmin = computed(() => authStore.user?.role === 'admin')
+const isAdmin = computed(() => authStore.isAdmin)
+const isPremium = computed(() => authStore.isPremium)
 
 const toggleTheme = (event?: MouseEvent) => {
   const next = colorMode.value === 'dark' ? 'light' : 'dark'
@@ -411,12 +421,18 @@ const nav = computed(() => {
     { name: 'Actividades', path: '/taskman/activities', icon: CheckSquare },
     { name: 'Proyectos', path: '/taskman/projects', icon: Target },
     { name: 'Hábitos', path: '/taskman/habits', icon: Activity },
-    { name: 'Reportes', path: '/taskman/reports', icon: BarChart3 },
-    { name: 'Mi Vida', path: '/taskman/life', icon: Compass },
-    { name: 'Bóveda', path: '/taskman/vault', icon: FolderLock },
+  ]
+  if (isPremium.value) {
+    items.push(
+      { name: 'Reportes', path: '/taskman/reports', icon: BarChart3 },
+      { name: 'Mi Vida', path: '/taskman/life', icon: Compass },
+      { name: 'Bóveda', path: '/taskman/vault', icon: FolderLock },
+    )
+  }
+  items.push(
     { name: 'Wallet', path: '/taskman/wallet', icon: TrendingUp },
     { name: 'Garage', path: '/taskman/garage', icon: Car },
-  ]
+  )
   return items
 })
 
@@ -446,7 +462,7 @@ const handleLogoutEvent = () => {
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  if (isPremium.value && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     showPalette.value = !showPalette.value
     return
