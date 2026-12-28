@@ -478,14 +478,77 @@
                 </button>
               </div>
             </div>
+            <div class="space-y-2">
+              <label class="text-xs font-medium text-muted-foreground">
+                Imágenes ({{ editBuffer.existingImages.length + editBuffer.newImages.length }}/10)
+              </label>
+              <div
+                v-if="editBuffer.existingImages.length > 0 || editBuffer.newImages.length > 0"
+                class="flex flex-wrap gap-2"
+              >
+                <div
+                  v-for="(url, idx) in editBuffer.existingImages"
+                  :key="`ex-${idx}-${url}`"
+                  class="relative w-16 h-16 rounded-md border overflow-hidden bg-muted shrink-0"
+                >
+                  <img :src="url" alt="Imagen actual" class="w-full h-full object-cover" />
+                  <span
+                    v-if="idx === 0"
+                    class="absolute bottom-0 inset-x-0 bg-primary/85 text-primary-foreground text-[9px] text-center"
+                  >
+                    Portada
+                  </span>
+                  <button
+                    type="button"
+                    class="absolute top-0.5 right-0.5 rounded-full bg-black/70 text-white w-4 h-4 text-[10px] flex items-center justify-center hover:bg-destructive"
+                    title="Quitar imagen"
+                    @click="removeEditExistingImage(idx)"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div
+                  v-for="(img, idx) in editBuffer.newImages"
+                  :key="img.id"
+                  class="relative w-16 h-16 rounded-md border overflow-hidden bg-muted shrink-0"
+                >
+                  <img :src="img.preview" alt="Nueva imagen" class="w-full h-full object-cover" />
+                  <span
+                    v-if="img.progress > 0 && img.progress < 100"
+                    class="absolute bottom-0 inset-x-0 bg-black/70 text-white text-[9px] text-center"
+                  >
+                    {{ img.progress }}%
+                  </span>
+                  <button
+                    type="button"
+                    class="absolute top-0.5 right-0.5 rounded-full bg-black/70 text-white w-4 h-4 text-[10px] flex items-center justify-center hover:bg-destructive"
+                    title="Quitar imagen"
+                    @click="removeEditNewImage(idx)"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                class="block w-full text-xs"
+                @change="onEditImagesChange"
+              />
+            </div>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="editBuffer.isPublic" type="checkbox" />
               <span>Archivo público</span>
             </label>
             <p v-if="editError" class="text-xs text-destructive">{{ editError }}</p>
             <div class="flex gap-2">
-              <button type="submit" :disabled="saving" class="rounded-md bg-primary text-primary-foreground px-4 py-1.5 text-sm disabled:opacity-50">
-                {{ saving ? 'Guardando…' : 'Guardar' }}
+              <button
+                type="submit"
+                :disabled="saving || uploadingEditImages"
+                class="rounded-md bg-primary text-primary-foreground px-4 py-1.5 text-sm disabled:opacity-50"
+              >
+                {{ saving ? 'Guardando…' : (uploadingEditImages ? 'Subiendo fotos…' : 'Guardar') }}
               </button>
               <button type="button" class="rounded-md border border-border px-4 py-1.5 text-sm" @click="cancelEdit()">
                 Cancelar
@@ -499,10 +562,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
 import { toast } from 'vue-sonner';
 import { useAuthStore } from '~/stores/auth';
 import { useConfirmStore } from '~/stores/confirm';
+import { useR2Upload } from '~/composables/useR2Upload';
 import api from '~/utils/brandyApi';
 
 definePageMeta({ layout: 'taskman' });
@@ -518,6 +582,7 @@ interface Product {
   price: number;
   category?: string;
   imageUrl?: string;
+  images?: string[] | null;
   fileUrl?: string;
   fileSizeBytes?: number;
   isPublic?: boolean;
@@ -862,6 +927,14 @@ const products = ref<Product[]>([]);
 const loading = ref(true);
 const fetchError = ref<string | null>(null);
 
+interface EditNewImage {
+  id: string;
+  preview: string;
+  key: string;
+  token: string;
+  progress: number;
+}
+
 const editingId = ref<number | null>(null);
 const editBuffer = reactive({
   title: '',
@@ -869,10 +942,78 @@ const editBuffer = reactive({
   price: 0,
   category: '',
   isPublic: true,
+  existingImages: [] as string[],
+  newImages: [] as EditNewImage[],
 });
 const editError = ref<string | null>(null);
 const saving = ref(false);
 const deletingId = ref<number | null>(null);
+
+const uploadingEditImages = computed(() =>
+  editBuffer.newImages.some(i => !i.key)
+);
+
+function clearEditNewImages() {
+  for (const img of editBuffer.newImages) {
+    URL.revokeObjectURL(img.preview);
+  }
+  editBuffer.newImages = [];
+}
+
+function removeEditExistingImage(idx: number) {
+  editBuffer.existingImages.splice(idx, 1);
+}
+
+function removeEditNewImage(idx: number) {
+  const [removed] = editBuffer.newImages.splice(idx, 1);
+  if (removed) URL.revokeObjectURL(removed.preview);
+}
+
+async function onEditImagesChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const selected = Array.from(input.files || []);
+  input.value = '';
+  if (selected.length === 0) return;
+
+  editError.value = null;
+  const totalCurrent = editBuffer.existingImages.length + editBuffer.newImages.length;
+  const available = 10 - totalCurrent;
+  if (available <= 0) {
+    editError.value = 'Máximo 10 imágenes por producto.';
+    return;
+  }
+  const toUpload = selected.slice(0, available);
+  if (selected.length > available) {
+    editError.value = `Solo se agregaron ${available} imágenes (máximo 10).`;
+  }
+
+  for (const f of toUpload) {
+    const item = reactive<EditNewImage>({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      preview: URL.createObjectURL(f),
+      key: '',
+      token: '',
+      progress: 0,
+    });
+    editBuffer.newImages.push(item);
+    const uploader = useR2Upload();
+    const stop = watch(() => uploader.progress.value, (v) => { item.progress = v; });
+    uploader.upload(f, 'image')
+      .then((res) => {
+        item.key = res.key;
+        item.token = res.token;
+        item.progress = 100;
+      })
+      .catch((err: any) => {
+        editError.value = `Imagen: ${err?.message || err}`;
+        const i = editBuffer.newImages.findIndex(x => x.id === item.id);
+        if (i !== -1) removeEditNewImage(i);
+      })
+      .finally(() => {
+        stop();
+      });
+  }
+}
 
 function handleVisibilityChange() {
   if (document.visibilityState === 'visible') {
@@ -906,21 +1047,27 @@ async function refresh() {
 }
 
 function startEdit(p: Product) {
+  clearEditNewImages();
   editingId.value = p.id;
   editBuffer.title = p.title;
   editBuffer.description = p.description;
   editBuffer.price = typeof p.price === 'number' ? p.price : parseFloat(String(p.price ?? 0)) || 0;
   editBuffer.category = p.category || 'Gadgets & Utilidades';
   editBuffer.isPublic = p.isPublic !== false;
+  editBuffer.existingImages = Array.isArray(p.images) && p.images.length > 0
+    ? [...p.images]
+    : (p.imageUrl ? [p.imageUrl] : []);
   editError.value = null;
 }
 
 function cancelEdit() {
+  clearEditNewImages();
   editingId.value = null;
   editError.value = null;
 }
 
 async function saveEdit(p: Product) {
+  if (uploadingEditImages.value) return;
   saving.value = true;
   editError.value = null;
   try {
@@ -930,7 +1077,12 @@ async function saveEdit(p: Product) {
       price: editBuffer.price,
       category: editBuffer.category,
       isPublic: editBuffer.isPublic,
+      existingImages: editBuffer.existingImages,
+      newImages: editBuffer.newImages
+        .filter(i => i.key && i.token)
+        .map(i => ({ key: i.key, token: i.token })),
     });
+    clearEditNewImages();
     editingId.value = null;
     await refresh();
   } catch (e: any) {

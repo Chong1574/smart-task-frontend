@@ -69,10 +69,61 @@
       </div>
 
       <div class="space-y-2">
-        <label class="text-sm font-medium">Imagen (jpg/png/webp)</label>
-        <input type="file" accept="image/*" @change="onImageChange" required class="block w-full text-sm" />
-        <div v-if="image.progress > 0" class="text-xs text-muted-foreground">
-          Imagen: {{ image.progress }}%
+        <label class="text-sm font-medium">Imágenes (jpg/png/webp, máx. 10)</label>
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          @change="onImagesChange"
+          class="block w-full text-sm"
+        />
+        <p class="text-xs text-muted-foreground">
+          La primera imagen será la portada. Seleccionadas: {{ images.length }}/10
+        </p>
+        <div v-if="images.length > 0" class="grid grid-cols-3 sm:grid-cols-4 gap-3 pt-1">
+          <div
+            v-for="(img, idx) in images"
+            :key="img.id"
+            class="relative rounded-md border overflow-hidden bg-muted aspect-square group"
+          >
+            <img :src="img.preview" alt="Vista previa" class="w-full h-full object-cover" />
+            <span
+              v-if="idx === 0"
+              class="absolute top-1 left-1 rounded bg-primary text-primary-foreground text-[10px] font-medium px-1.5 py-0.5"
+            >
+              Portada
+            </span>
+            <button
+              v-else
+              type="button"
+              class="absolute top-1 left-1 rounded bg-black/70 text-white text-[10px] px-1.5 py-0.5 opacity-90 hover:opacity-100"
+              title="Usar como portada"
+              @click="setCoverImage(idx)"
+            >
+              Portada
+            </button>
+            <button
+              type="button"
+              class="absolute top-1 right-1 rounded-full bg-black/70 text-white w-5 h-5 text-xs flex items-center justify-center hover:bg-destructive"
+              title="Quitar imagen"
+              @click="removeImage(idx)"
+            >
+              ×
+            </button>
+            <div
+              v-if="img.progress > 0 && img.progress < 100 && !img.error"
+              class="absolute inset-x-0 bottom-0 bg-black/70 text-white text-[10px] text-center py-0.5"
+            >
+              {{ img.progress }}%
+            </div>
+            <div
+              v-else-if="img.error"
+              class="absolute inset-x-0 bottom-0 bg-destructive text-destructive-foreground text-[10px] text-center py-0.5 truncate px-1"
+              :title="img.error"
+            >
+              Error
+            </div>
+          </div>
         </div>
       </div>
 
@@ -105,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '~/stores/auth';
 import api from '~/utils/brandyApi';
@@ -215,12 +266,17 @@ function cancelNewCategory() {
 
 const isPublic = ref(true);
 
-const image = reactive({
-  file: null as File | null,
-  key: '' as string,
-  token: '' as string,
-  progress: 0,
-});
+interface UploadedImage {
+  id: string;
+  preview: string;
+  key: string;
+  token: string;
+  progress: number;
+  error?: string;
+}
+
+const MAX_IMAGES = 10;
+const images = ref<UploadedImage[]>([]);
 const file = reactive({
   file: null as File | null,
   key: '' as string,
@@ -231,23 +287,69 @@ const file = reactive({
 const errorMsg = ref('');
 const submitting = ref(false);
 
-async function onImageChange(e: Event) {
-  const f = (e.target as HTMLInputElement).files?.[0];
-  if (!f) return;
-  image.file = f;
-  errorMsg.value = '';
-  const uploader = useR2Upload();
-  const stop = watch(() => uploader.progress.value, (v) => { image.progress = v; });
-  try {
-    const res = await uploader.upload(f, 'image');
-    image.key = res.key;
-    image.token = res.token;
-    image.progress = 100;
-  } catch (e: any) {
-    errorMsg.value = `Imagen: ${e.message || e}`;
-  } finally {
-    stop();
+const uploadedImages = computed(() => images.value.filter(i => i.key && i.token && !i.error));
+const uploadingImages = computed(() => images.value.some(i => !i.key && !i.error));
+
+onUnmounted(() => {
+  for (const img of images.value) {
+    URL.revokeObjectURL(img.preview);
   }
+});
+
+async function onImagesChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const selected = Array.from(input.files || []);
+  input.value = '';
+  if (selected.length === 0) return;
+
+  errorMsg.value = '';
+  const available = MAX_IMAGES - images.value.length;
+  if (available <= 0) {
+    errorMsg.value = `Máximo ${MAX_IMAGES} imágenes por producto.`;
+    return;
+  }
+  const toUpload = selected.slice(0, available);
+  if (selected.length > available) {
+    errorMsg.value = `Solo se agregaron ${available} imágenes (máximo ${MAX_IMAGES}).`;
+  }
+
+  for (const f of toUpload) {
+    const item = reactive<UploadedImage>({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      preview: URL.createObjectURL(f),
+      key: '',
+      token: '',
+      progress: 0,
+    });
+    images.value.push(item);
+
+    const uploader = useR2Upload();
+    const stop = watch(() => uploader.progress.value, (v) => { item.progress = v; });
+    uploader.upload(f, 'image')
+      .then((res) => {
+        item.key = res.key;
+        item.token = res.token;
+        item.progress = 100;
+      })
+      .catch((err: any) => {
+        item.error = err?.message || String(err);
+        errorMsg.value = `Imagen: ${item.error}`;
+      })
+      .finally(() => {
+        stop();
+      });
+  }
+}
+
+function removeImage(idx: number) {
+  const [removed] = images.value.splice(idx, 1);
+  if (removed) URL.revokeObjectURL(removed.preview);
+}
+
+function setCoverImage(idx: number) {
+  if (idx <= 0 || idx >= images.value.length) return;
+  const [item] = images.value.splice(idx, 1);
+  images.value.unshift(item);
 }
 
 async function onFileChange(e: Event) {
@@ -270,7 +372,7 @@ async function onFileChange(e: Event) {
 }
 
 const canSubmit = computed(() =>
-  title.value && description.value && image.key && file.key
+  Boolean(title.value && description.value && uploadedImages.value.length > 0 && !uploadingImages.value && file.key)
 );
 
 async function submit() {
@@ -278,14 +380,16 @@ async function submit() {
   submitting.value = true;
   errorMsg.value = '';
   try {
-    const { data } = await api.post('/products/custom', {
+    const uploaded = uploadedImages.value;
+    await api.post('/products/custom', {
       title: title.value,
       description: description.value,
       price: price.value,
       category: category.value,
       isPublic: isPublic.value,
-      imageKey: image.key,
-      imageToken: image.token,
+      imageKey: uploaded[0].key,
+      imageToken: uploaded[0].token,
+      images: uploaded.map(i => ({ key: i.key, token: i.token })),
       fileKey: file.key,
       fileToken: file.token,
     });
