@@ -32,13 +32,39 @@
         </div>
         <div class="space-y-2">
           <label class="text-sm font-medium">Categoría</label>
-          <select v-model="category" class="w-full rounded-md border bg-background px-3 py-2">
-            <option value="Coleccionables & Figuras">Coleccionables & Figuras</option>
-            <option value="Hogar & Deco">Hogar & Deco</option>
-            <option value="Organización & Setup">Organización & Setup</option>
-            <option value="Gadgets & Utilidades">Gadgets & Utilidades</option>
-            <option value="Juegos & Diversión">Juegos & Diversión</option>
+          <select
+            v-if="!addingCategory"
+            v-model="category"
+            class="w-full rounded-md border bg-background px-3 py-2"
+            @change="onCategorySelect"
+          >
+            <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+            <option value="__new__">+ Agregar categoría…</option>
           </select>
+          <div v-else class="flex gap-2">
+            <input
+              v-model="newCategoryName"
+              type="text"
+              placeholder="Nueva categoría"
+              class="flex-1 min-w-0 rounded-md border bg-background px-3 py-2 text-sm"
+              @keyup.enter.prevent="confirmNewCategory"
+              @keyup.esc="cancelNewCategory"
+            />
+            <button
+              type="button"
+              class="rounded-md bg-primary text-primary-foreground px-3 py-2 text-xs font-medium"
+              @click="confirmNewCategory"
+            >
+              Agregar
+            </button>
+            <button
+              type="button"
+              class="rounded-md border border-border px-2.5 py-2 text-xs"
+              @click="cancelNewCategory"
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       </div>
 
@@ -108,7 +134,85 @@ onMounted(async () => {
 const title = ref('');
 const description = ref('');
 const price = ref(0);
+const DEFAULT_CATEGORIES = [
+  'Coleccionables & Figuras',
+  'Hogar & Deco',
+  'Organización & Setup',
+  'Gadgets & Utilidades',
+  'Juegos & Diversión',
+  'Refacciones Automotrices',
+];
+const CUSTOM_CATEGORIES_KEY = 'brandy_bazar_custom_categories';
+
+function loadCategories(): string[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    const saved = raw ? JSON.parse(raw) : [];
+    const merged = [...DEFAULT_CATEGORIES];
+    if (Array.isArray(saved)) {
+      for (const c of saved) {
+        if (typeof c === 'string' && c.trim() && !merged.includes(c.trim())) {
+          merged.push(c.trim());
+        }
+      }
+    }
+    return merged;
+  } catch {
+    return [...DEFAULT_CATEGORIES];
+  }
+}
+
+function saveCustomCategory(name: string) {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    const saved: string[] = raw ? JSON.parse(raw) : [];
+    if (!saved.includes(name)) {
+      saved.push(name);
+      localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(saved));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const categories = ref<string[]>([...DEFAULT_CATEGORIES]);
 const category = ref('Gadgets & Utilidades');
+const addingCategory = ref(false);
+const newCategoryName = ref('');
+const previousCategory = ref('Gadgets & Utilidades');
+
+onMounted(() => {
+  categories.value = loadCategories();
+});
+
+function onCategorySelect() {
+  if (category.value === '__new__') {
+    addingCategory.value = true;
+    newCategoryName.value = '';
+    category.value = previousCategory.value;
+  } else {
+    previousCategory.value = category.value;
+  }
+}
+
+function confirmNewCategory() {
+  const trimmed = newCategoryName.value.trim();
+  if (!trimmed) return;
+  if (!categories.value.includes(trimmed)) {
+    categories.value.push(trimmed);
+    saveCustomCategory(trimmed);
+  }
+  category.value = trimmed;
+  previousCategory.value = trimmed;
+  addingCategory.value = false;
+  newCategoryName.value = '';
+}
+
+function cancelNewCategory() {
+  addingCategory.value = false;
+  newCategoryName.value = '';
+}
+
 const isPublic = ref(true);
 
 const image = reactive({

@@ -75,13 +75,39 @@
               <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
                 Categoría en el Bazar
               </label>
-              <select v-model="singleCategory" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40">
-                <option value="Gadgets & Utilidades">Gadgets & Utilidades</option>
-                <option value="Hogar & Deco">Hogar & Deco</option>
-                <option value="Organización & Setup">Organización & Setup</option>
-                <option value="Coleccionables & Figuras">Coleccionables & Figuras</option>
-                <option value="Juegos & Diversión">Juegos & Diversión</option>
+              <select
+                v-if="!addingSingleCategory"
+                v-model="singleCategory"
+                class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                @change="onSingleCategorySelect"
+              >
+                <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                <option value="__new__">+ Agregar categoría…</option>
               </select>
+              <div v-else class="flex gap-2">
+                <input
+                  v-model="newCategoryName"
+                  type="text"
+                  placeholder="Nueva categoría"
+                  class="flex-1 min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  @keyup.enter.prevent="confirmNewCategory('single')"
+                  @keyup.esc="cancelNewCategory"
+                />
+                <button
+                  type="button"
+                  class="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-medium"
+                  @click="confirmNewCategory('single')"
+                >
+                  Agregar
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg border border-border px-2.5 py-2 text-xs"
+                  @click="cancelNewCategory"
+                >
+                  Cancelar
+                </button>
+              </div>
             </div>
             <div class="flex items-end">
               <button
@@ -418,13 +444,39 @@
             <textarea v-model="editBuffer.description" rows="3" class="w-full rounded-md border bg-background px-3 py-2 text-sm" placeholder="Descripción" required />
             <div class="grid grid-cols-2 gap-3">
               <input v-model.number="editBuffer.price" type="number" min="0" step="1" class="rounded-md border bg-background px-3 py-2 text-sm" placeholder="Precio MXN" />
-              <select v-model="editBuffer.category" class="rounded-md border bg-background px-3 py-2 text-sm">
-                <option value="Coleccionables & Figuras">Coleccionables & Figuras</option>
-                <option value="Hogar & Deco">Hogar & Deco</option>
-                <option value="Organización & Setup">Organización & Setup</option>
-                <option value="Gadgets & Utilidades">Gadgets & Utilidades</option>
-                <option value="Juegos & Diversión">Juegos & Diversión</option>
+              <select
+                v-if="!addingEditCategory"
+                v-model="editBuffer.category"
+                class="rounded-md border bg-background px-3 py-2 text-sm"
+                @change="onEditCategorySelect"
+              >
+                <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                <option value="__new__">+ Agregar categoría…</option>
               </select>
+              <div v-else class="flex gap-1.5">
+                <input
+                  v-model="newCategoryName"
+                  type="text"
+                  placeholder="Nueva categoría"
+                  class="flex-1 min-w-0 rounded-md border bg-background px-2.5 py-1.5 text-sm"
+                  @keyup.enter.prevent="confirmNewCategory('edit')"
+                  @keyup.esc="cancelNewCategory"
+                />
+                <button
+                  type="button"
+                  class="rounded-md bg-primary text-primary-foreground px-2.5 py-1.5 text-xs font-medium"
+                  @click="confirmNewCategory('edit')"
+                >
+                  OK
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-border px-2 py-1.5 text-xs"
+                  @click="cancelNewCategory"
+                >
+                  ×
+                </button>
+              </div>
             </div>
             <label class="flex items-center gap-2 text-sm">
               <input v-model="editBuffer.isPublic" type="checkbox" />
@@ -521,6 +573,106 @@ const DEFAULT_MAKERWORLD_JSON = {
 };
 
 const activeTab = ref<'direct' | 'batch' | 'custom'>('direct');
+
+const DEFAULT_CATEGORIES = [
+  'Gadgets & Utilidades',
+  'Hogar & Deco',
+  'Organización & Setup',
+  'Coleccionables & Figuras',
+  'Juegos & Diversión',
+  'Refacciones Automotrices',
+];
+const CUSTOM_CATEGORIES_KEY = 'brandy_bazar_custom_categories';
+
+function loadCategories(extra: string[] = []): string[] {
+  const merged = [...DEFAULT_CATEGORIES];
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    const saved = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(saved)) {
+      for (const c of saved) {
+        if (typeof c === 'string' && c.trim() && !merged.includes(c.trim())) {
+          merged.push(c.trim());
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  for (const c of extra) {
+    if (typeof c === 'string' && c.trim() && !merged.includes(c.trim())) {
+      merged.push(c.trim());
+    }
+  }
+  return merged;
+}
+
+function saveCustomCategory(name: string) {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    const saved: string[] = raw ? JSON.parse(raw) : [];
+    if (!saved.includes(name)) {
+      saved.push(name);
+      localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(saved));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const categories = ref<string[]>([...DEFAULT_CATEGORIES]);
+const addingSingleCategory = ref(false);
+const addingEditCategory = ref(false);
+const newCategoryName = ref('');
+const previousSingleCategory = ref('Gadgets & Utilidades');
+const previousEditCategory = ref('Gadgets & Utilidades');
+
+function onSingleCategorySelect() {
+  if (singleCategory.value === '__new__') {
+    addingSingleCategory.value = true;
+    addingEditCategory.value = false;
+    newCategoryName.value = '';
+    singleCategory.value = previousSingleCategory.value;
+  } else {
+    previousSingleCategory.value = singleCategory.value;
+  }
+}
+
+function onEditCategorySelect() {
+  if (editBuffer.category === '__new__') {
+    addingEditCategory.value = true;
+    addingSingleCategory.value = false;
+    newCategoryName.value = '';
+    editBuffer.category = previousEditCategory.value;
+  } else {
+    previousEditCategory.value = editBuffer.category;
+  }
+}
+
+function confirmNewCategory(target: 'single' | 'edit') {
+  const trimmed = newCategoryName.value.trim();
+  if (!trimmed) return;
+  if (!categories.value.includes(trimmed)) {
+    categories.value.push(trimmed);
+    saveCustomCategory(trimmed);
+  }
+  if (target === 'single') {
+    singleCategory.value = trimmed;
+    previousSingleCategory.value = trimmed;
+    addingSingleCategory.value = false;
+  } else {
+    editBuffer.category = trimmed;
+    previousEditCategory.value = trimmed;
+    addingEditCategory.value = false;
+  }
+  newCategoryName.value = '';
+}
+
+function cancelNewCategory() {
+  addingSingleCategory.value = false;
+  addingEditCategory.value = false;
+  newCategoryName.value = '';
+}
 
 // Estado Importador Directo por ID/Link
 const singleInputText = ref('');
@@ -729,6 +881,7 @@ function handleVisibilityChange() {
 }
 
 onMounted(async () => {
+  categories.value = loadCategories();
   document.addEventListener('visibilitychange', handleVisibilityChange);
   await Promise.all([refresh(), fetchMeliStatus()]);
 });
@@ -743,6 +896,8 @@ async function refresh() {
   try {
     const { data } = await api.get('/products');
     products.value = (data as Product[]).filter(p => p.source === 'CUSTOM');
+    const existingCats = products.value.map(p => p.category).filter(Boolean) as string[];
+    categories.value = loadCategories(existingCats);
   } catch (e: any) {
     fetchError.value = e.response?.data?.error || 'Error al cargar productos';
   } finally {
