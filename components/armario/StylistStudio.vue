@@ -103,8 +103,8 @@
           >
             <Loader2 class="w-8 h-8 animate-spin text-primary" />
             <div>
-              <p class="text-sm font-semibold">Procesando en GPU / Estilista...</p>
-              <p class="text-xs text-muted-foreground mt-0.5">La vista previa IA toma ~8–15s en tu RTX 3060.</p>
+              <p class="text-sm font-semibold">Generando con Gemini / Alena...</p>
+              <p class="text-xs text-muted-foreground mt-0.5">Usando las fotos reales de tus prendas (~8–15s).</p>
             </div>
           </div>
         </div>
@@ -112,20 +112,31 @@
         <div class="p-4 space-y-3 border-t border-border/50">
           <div v-if="activeOutfit">
             <h3 class="font-serif text-lg font-bold leading-snug">{{ activeOutfit.title }}</h3>
-            <p v-if="activeOutfit.stylist_notes" class="text-xs text-muted-foreground mt-1 leading-relaxed">
+            <p v-if="activeOutfit.stylist_notes" class="text-xs text-muted-foreground mt-1 leading-relaxed whitespace-pre-line">
               {{ activeOutfit.stylist_notes }}
             </p>
           </div>
 
-          <div v-if="!settings.baseBodyPhotoFile" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+          <div v-if="!settings.baseBodyPhotoFile" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <p class="text-[11px] text-amber-200/90 leading-snug">
-              Sube tu foto base para que la Vista IA use tu rostro y complexión reales.
+              Sube o captura tu foto base para que la Vista IA use tu rostro y complexión reales.
             </p>
-            <label class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
-              <Upload class="w-3 h-3" />
-              <span>Subir foto</span>
-              <input type="file" accept="image/*" class="hidden" @change="onBaseFileChange" />
-            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                :disabled="capturingPi"
+                @click="togglePiCountdown('base')"
+                class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                <Camera class="w-3 h-3" />
+                <span>{{ piCountdown !== null && piCountdownMode === 'base' ? `Cancelar (${piCountdown}s)` : 'Pi 5 (5s)' }}</span>
+              </button>
+              <label class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                <Upload class="w-3 h-3" />
+                <span>Subir</span>
+                <input type="file" accept="image/*" class="hidden" @change="onBaseFileChange" />
+              </label>
+            </div>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -133,16 +144,28 @@
               type="button"
               :disabled="busyAi || currentComboIds.length === 0"
               @click="triggerPreview(true, Boolean(activeOutfit?.aiPreviewFile))"
-              class="flex-1 h-9 px-3 rounded-xl border border-primary/40 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              class="flex-1 min-w-[130px] h-9 px-3 rounded-xl border border-primary/40 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Wand2 class="w-3.5 h-3.5" />
               <span>{{ activeOutfit?.aiPreviewFile ? 'Regenerar vista IA' : 'Generar vista IA' }}</span>
             </button>
             <button
+              v-if="activeOutfit"
+              type="button"
+              :disabled="busyAi || capturingPi"
+              @click="togglePiCountdown('outfit')"
+              class="flex-1 min-w-[130px] h-9 px-3 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-400 text-xs font-semibold hover:bg-sky-500/20 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Camera class="w-3.5 h-3.5" />
+              <span v-if="piCountdown !== null && piCountdownMode === 'outfit'">Cancelar ({{ piCountdown }}s)</span>
+              <span v-else-if="capturingPi">Capturando Pi 5...</span>
+              <span v-else>Foto real (Pi 5)</span>
+            </button>
+            <button
               type="button"
               :disabled="busyAi || currentComboIds.length === 0"
               @click="emit('wear', { outfitId: activeOutfit?.id || 'custom', garmentIds: currentComboIds })"
-              class="flex-1 h-9 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              class="w-full sm:flex-1 min-w-[140px] h-9 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 disabled:opacity-40 inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Check class="w-3.5 h-3.5" />
               <span>Me puse este outfit</span>
@@ -347,11 +370,22 @@
               <p v-if="settings.appearance_profile" class="text-[11px] bg-secondary/70 rounded-lg p-2 text-foreground/85">
                 <strong>Perfil detectado:</strong> {{ settings.appearance_profile }}
               </p>
-              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-xs font-medium cursor-pointer">
-                <Upload class="w-3.5 h-3.5" />
-                <span>Subir foto base</span>
-                <input type="file" accept="image/*" class="hidden" @change="onBaseFileChange" />
-              </label>
+              <div class="flex flex-wrap gap-2">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/80 text-xs font-medium cursor-pointer">
+                  <Upload class="w-3.5 h-3.5" />
+                  <span>Subir foto base</span>
+                  <input type="file" accept="image/*" class="hidden" @change="onBaseFileChange" />
+                </label>
+                <button
+                  type="button"
+                  :disabled="capturingPi"
+                  @click="togglePiCountdown('base')"
+                  class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 text-xs font-medium cursor-pointer disabled:opacity-50"
+                >
+                  <Camera class="w-3.5 h-3.5" />
+                  <span>{{ piCountdown !== null && piCountdownMode === 'base' ? `Cancelar (${piCountdown}s)` : 'Capturar con Pi 5 (5s)' }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </details>
@@ -361,8 +395,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { Check, Loader2, Search, Shirt, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-vue-next';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { Camera, Check, Loader2, Search, Shirt, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-vue-next';
 import { STATUS_LABELS, type WardrobeCategory, type WardrobeItem, type WardrobeOutfit, type WardrobeSettings } from '~/types/armario';
 
 const props = defineProps<{
@@ -371,6 +405,7 @@ const props = defineProps<{
   activeOutfit: WardrobeOutfit | null;
   settings: WardrobeSettings;
   busyAi: boolean;
+  capturingPi?: boolean;
   getPhotoUrl: (kind: 'garment' | 'preview' | 'base', file?: string | null) => string | null;
   compressImage: (file: File) => Promise<string>;
 }>();
@@ -382,7 +417,48 @@ const emit = defineEmits<{
   'select-outfit': [outfit: WardrobeOutfit];
   'delete-outfit': [outfitId: string];
   'upload-base-photo': [photoBase64: string];
+  'capture-real-pi': [outfitId: string];
+  'capture-base-pi': [];
 }>();
+
+const piCountdown = ref<number | null>(null);
+const piCountdownMode = ref<'outfit' | 'base' | null>(null);
+let piTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopPiCountdown() {
+  if (piTimer) {
+    clearInterval(piTimer);
+    piTimer = null;
+  }
+  piCountdown.value = null;
+  piCountdownMode.value = null;
+}
+
+function togglePiCountdown(mode: 'outfit' | 'base') {
+  if (piCountdown.value !== null) {
+    stopPiCountdown();
+    return;
+  }
+  piCountdownMode.value = mode;
+  piCountdown.value = 5;
+  piTimer = setInterval(() => {
+    if (piCountdown.value === null) return stopPiCountdown();
+    if (piCountdown.value <= 1) {
+      const doneMode = piCountdownMode.value;
+      const outfitId = props.activeOutfit?.id;
+      stopPiCountdown();
+      if (doneMode === 'outfit' && outfitId) {
+        emit('capture-real-pi', outfitId);
+      } else if (doneMode === 'base') {
+        emit('capture-base-pi');
+      }
+      return;
+    }
+    piCountdown.value -= 1;
+  }, 1000);
+}
+
+onUnmounted(stopPiCountdown);
 
 const quickOccasions = ['Cena casual', 'Oficina / Junta', 'Salir / Cita', 'Sport / Gym', 'En casa'];
 const occasionInput = ref('Cena casual');

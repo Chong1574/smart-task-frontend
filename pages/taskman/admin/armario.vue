@@ -88,6 +88,7 @@
       :active-outfit="activeOutfit"
       :settings="settings"
       :busy-ai="busyAi"
+      :capturing-pi="capturingPi"
       :get-photo-url="getPhotoUrl"
       :compress-image="compressImage"
       @suggest="onSuggestOutfit"
@@ -96,6 +97,8 @@
       @select-outfit="activeOutfit = $event"
       @delete-outfit="onDeleteOutfit"
       @upload-base-photo="onUploadBasePhoto"
+      @capture-real-pi="onCaptureRealForOutfit"
+      @capture-base-pi="onCaptureBaseFromPi"
     />
 
     <ClosetGrid
@@ -476,6 +479,35 @@ async function onUploadBasePhoto(photoBase64: string) {
     toast.error(err.response?.data?.error || 'Error subiendo foto base');
   } finally {
     busyAi.value = false;
+  }
+}
+
+async function onCaptureRealForOutfit(outfitId: string) {
+  capturingPi.value = true;
+  try {
+    const { data } = await api.post(`/admin/wardrobe/outfits/${encodeURIComponent(outfitId)}/capture-real`, {
+      markWorn: true,
+    });
+    if (data.outfit) activeOutfit.value = data.outfit;
+    await fetchOverview();
+    toast.success(data.feedback || 'Foto real guardada desde la Pi 5');
+  } catch (err: any) {
+    toast.error(err.response?.data?.error || 'No se pudo capturar desde la Pi 5');
+  } finally {
+    capturingPi.value = false;
+  }
+}
+
+async function onCaptureBaseFromPi() {
+  capturingPi.value = true;
+  try {
+    const { data } = await api.post('/admin/wardrobe/settings/base-photo-pi', {});
+    settings.value = data.settings;
+    toast.success('Foto base capturada desde la Pi 5');
+  } catch (err: any) {
+    toast.error(err.response?.data?.error || 'No se pudo capturar tu foto base desde la Pi 5');
+  } finally {
+    capturingPi.value = false;
   }
 }
 
