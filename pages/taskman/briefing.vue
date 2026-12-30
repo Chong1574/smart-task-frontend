@@ -479,6 +479,8 @@
 
           <AlenaInsightsCard v-if="authStore.isAdmin" compact />
 
+          <BriefingOutfitCard v-if="authStore.isAdmin" :agenda-items="agendaItems" />
+
           <!-- Correos importantes (Gmail read-only incremental · Premium / Admin) -->
           <div v-if="authStore.isPremium" class="bg-card/80 backdrop-blur-xl border border-border/50 rounded-3xl p-4 md:p-5 shadow-sm flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">

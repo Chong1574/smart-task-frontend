@@ -224,28 +224,54 @@
               <!-- Inline visual picker -->
               <div
                 v-if="openSlotPicker === slot.category"
-                class="pt-2 border-t border-border/50 grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto"
+                class="pt-2.5 border-t border-border/50 space-y-2.5"
               >
-                <button
-                  v-for="cand in candidatesForCategory(slot.category)"
-                  :key="cand.id"
-                  type="button"
-                  @click="pickSlotItem(slot.category, cand.id)"
-                  class="flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer"
-                  :class="slotItem(slot.category)?.id === cand.id ? 'border-primary bg-primary/10' : 'border-border/50 hover:border-primary/40 bg-card'"
-                >
-                  <div class="w-10 h-10 rounded bg-secondary overflow-hidden shrink-0 flex items-center justify-center">
-                    <img v-if="getItemThumb(cand)" :src="getItemThumb(cand)!" class="w-full h-full object-contain p-0.5 bg-neutral-950/30" alt="" />
-                    <Shirt v-else class="w-4 h-4 text-muted-foreground/50" />
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div class="relative flex-1">
+                    <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      v-model="slotSearch"
+                      type="text"
+                      placeholder="Buscar por nombre, color, marca o detalle..."
+                      class="w-full h-8 pl-8 pr-2.5 rounded-lg border border-input bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
                   </div>
-                  <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold truncate">{{ cand.nickname || cand.name }}</p>
-                    <p class="text-[10px] text-muted-foreground truncate">{{ [cand.color, cand.fit_or_cut].filter(Boolean).join(' · ') }}</p>
-                  </div>
-                </button>
-                <p v-if="candidatesForCategory(slot.category).length === 0" class="col-span-full text-xs text-muted-foreground py-2">
-                  No hay prendas registradas en esta categoría todavía.
-                </p>
+                  <label class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none whitespace-nowrap">
+                    <input v-model="onlyCleanInPicker" type="checkbox" class="rounded accent-primary" />
+                    <span>Solo limpias ({{ filteredCandidatesForCategory(slot.category).length }}/{{ candidatesForCategory(slot.category).length }})</span>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto">
+                  <button
+                    v-for="cand in filteredCandidatesForCategory(slot.category)"
+                    :key="cand.id"
+                    type="button"
+                    @click="pickSlotItem(slot.category, cand.id)"
+                    class="flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer"
+                    :class="slotItem(slot.category)?.id === cand.id ? 'border-primary bg-primary/10' : 'border-border/50 hover:border-primary/40 bg-card'"
+                  >
+                    <div class="w-10 h-10 rounded bg-secondary overflow-hidden shrink-0 flex items-center justify-center">
+                      <img v-if="getItemThumb(cand)" :src="getItemThumb(cand)!" class="w-full h-full object-contain p-0.5 bg-neutral-950/30" alt="" />
+                      <Shirt v-else class="w-4 h-4 text-muted-foreground/50" />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-semibold truncate">{{ cand.nickname || cand.name }}</p>
+                      <p class="text-[10px] text-muted-foreground truncate">
+                        {{ [cand.color, cand.fit_or_cut].filter(Boolean).join(' · ') }}
+                      </p>
+                      <span
+                        v-if="cand.status !== 'guardada'"
+                        class="inline-block mt-0.5 text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
+                      >
+                        {{ STATUS_LABELS[cand.status] }}
+                      </span>
+                    </div>
+                  </button>
+                  <p v-if="filteredCandidatesForCategory(slot.category).length === 0" class="col-span-full text-xs text-muted-foreground py-2">
+                    No hay prendas que coincidan con ese filtro.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -336,7 +362,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Check, Loader2, Shirt, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-vue-next';
+import { Check, Loader2, Search, Shirt, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-vue-next';
 import { STATUS_LABELS, type WardrobeCategory, type WardrobeItem, type WardrobeOutfit, type WardrobeSettings } from '~/types/armario';
 
 const props = defineProps<{
@@ -364,6 +390,8 @@ const weatherInput = ref('mild');
 const autoAiOnSuggest = ref(true);
 const autoAiOnSwap = ref(false);
 const openSlotPicker = ref<WardrobeCategory | null>(null);
+const slotSearch = ref('');
+const onlyCleanInPicker = ref(true);
 const viewMode = ref<'auto' | 'real' | 'ai' | 'lookbook'>('auto');
 const selectedBySlot = ref<Partial<Record<WardrobeCategory, string>>>({});
 
@@ -403,8 +431,28 @@ const slotItem = (cat: WardrobeCategory): WardrobeItem | null => {
   return id ? props.items.find((i) => i.id === id) || null : null;
 };
 
+watch(openSlotPicker, () => {
+  slotSearch.value = '';
+});
+
 const candidatesForCategory = (cat: WardrobeCategory) =>
   props.items.filter((i) => i.category === cat);
+
+const filteredCandidatesForCategory = (cat: WardrobeCategory) => {
+  const q = slotSearch.value.trim().toLowerCase();
+  const currentId = selectedBySlot.value[cat];
+  return candidatesForCategory(cat).filter((i) => {
+    if (onlyCleanInPicker.value && i.id !== currentId && i.status !== 'guardada' && i.status !== 'limpia_sin_guardar') {
+      return false;
+    }
+    if (!q) return true;
+    const hay = [i.nickname, i.name, i.color, i.brand_style, i.fit_or_cut, i.distinguishing_details]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+};
 
 const getItemThumb = (item: WardrobeItem) =>
   props.getPhotoUrl('garment', item.referencePhotoFile || item.photoFile);
