@@ -14,10 +14,12 @@
         </div>
         <select
           v-model="categoryFilter"
-          class="h-9 px-3 rounded-xl border border-input bg-background text-sm sm:w-52"
+          class="h-9 px-3 rounded-xl border border-input bg-background text-sm sm:w-56"
         >
-          <option value="all">Todas las categorías</option>
-          <option v-for="(label, key) in CATEGORY_LABELS" :key="key" :value="key">{{ label }}</option>
+          <option value="all">Todas las categorías ({{ items.length }})</option>
+          <option v-for="(label, key) in CATEGORY_LABELS" :key="key" :value="key">
+            {{ label }} ({{ countByCategory(key) }})
+          </option>
         </select>
       </div>
 
@@ -50,9 +52,10 @@
     </div>
 
     <!-- Cards Grid -->
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <template v-else>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div
-        v-for="item in filteredItems"
+        v-for="item in paginatedItems"
         :key="item.id"
         class="rounded-2xl border border-border/60 bg-card overflow-hidden flex flex-col shadow-xs hover:border-primary/40 transition-colors"
       >
@@ -168,6 +171,27 @@
         </div>
       </div>
     </div>
+
+    <div
+      v-if="filteredItems.length > visibleCount"
+      class="flex flex-wrap items-center justify-center gap-2 pt-2"
+    >
+      <button
+        type="button"
+        @click="visibleCount += PAGE_SIZE"
+        class="h-9 px-4 rounded-xl bg-secondary hover:bg-secondary/80 text-foreground text-xs font-semibold cursor-pointer"
+      >
+        Mostrar más ({{ filteredItems.length - visibleCount }} restantes)
+      </button>
+      <button
+        type="button"
+        @click="visibleCount = filteredItems.length"
+        class="h-9 px-4 rounded-xl border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer"
+      >
+        Mostrar todas ({{ filteredItems.length }})
+      </button>
+    </div>
+    </template>
 
     <!-- Edit & Reference Photo Modal -->
     <div v-if="editingItem" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -345,8 +369,10 @@ const emit = defineEmits<{
   'merge-items': [payload: { duplicateId: string; targetId: string }];
 }>();
 
+const PAGE_SIZE = 24;
 const searchQuery = ref('');
 const categoryFilter = ref('all');
+const visibleCount = ref(PAGE_SIZE);
 const editingItem = ref<WardrobeItem | null>(null);
 const analyzeTraitsOnPhoto = ref(true);
 const zoomedItem = ref<WardrobeItem | null>(null);
@@ -376,6 +402,11 @@ watch(
 );
 
 const countByStatus = (st: string) => props.items.filter((i) => i.status === st).length;
+const countByCategory = (cat: string) => props.items.filter((i) => i.category === cat).length;
+
+watch([searchQuery, categoryFilter, () => props.statusFilter], () => {
+  visibleCount.value = PAGE_SIZE;
+});
 
 const filteredItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -390,6 +421,8 @@ const filteredItems = computed(() => {
     return hay.includes(q);
   });
 });
+
+const paginatedItems = computed(() => filteredItems.value.slice(0, visibleCount.value));
 
 const itemPhoto = (item: WardrobeItem) =>
   props.getPhotoUrl('garment', item.referencePhotoFile || item.photoFile);

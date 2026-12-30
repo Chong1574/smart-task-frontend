@@ -31,6 +31,14 @@
           <Plus class="w-4 h-4" />
           <span>Nueva prenda</span>
         </button>
+        <label
+          class="h-10 px-4 rounded-xl border border-border bg-card hover:bg-secondary text-foreground text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+          :class="batchUploading ? 'opacity-50 pointer-events-none' : ''"
+        >
+          <Upload class="w-4 h-4" />
+          <span>{{ batchUploading ? `Subiendo ${batchProgress.done}/${batchProgress.total}...` : 'Subir lote' }}</span>
+          <input type="file" accept="image/*" multiple class="hidden" :disabled="batchUploading" @change="onBatchFiles" />
+        </label>
         <button
           type="button"
           :disabled="loading"
@@ -235,6 +243,8 @@ const busyAi = ref(false);
 const capturingPi = ref(false);
 const savingNew = ref(false);
 const showAddModal = ref(false);
+const batchUploading = ref(false);
+const batchProgress = reactive({ done: 0, total: 0 });
 
 const items = ref<WardrobeItem[]>([]);
 const outfits = ref<WardrobeOutfit[]>([]);
@@ -268,9 +278,33 @@ const addForm = reactive({
   autoClassify: true,
 });
 
-// Authenticated blob URL cache (never exposed publicly)
+// Authenticated blob URL cache with concurrency limit (avoids flooding with 100+ items)
 const photoUrls = reactive<Record<string, string>>({});
 const loadingPhotoKeys = new Set<string>();
+const photoQueue: Array<{ key: string; kind: 'garment' | 'preview' | 'base'; file: string }> = [];
+let activePhotoFetches = 0;
+const MAX_CONCURRENT_PHOTOS = 6;
+let unmounted = false;
+
+function pumpPhotoQueue() {
+  while (!unmounted && activePhotoFetches < MAX_CONCURRENT_PHOTOS && photoQueue.length > 0) {
+    const job = photoQueue.shift()!;
+    activePhotoFetches++;
+    api
+      .get(`/admin/wardrobe/photo/${job.kind}/${encodeURIComponent(job.file)}`, { responseType: 'blob' })
+      .then((res) => {
+        if (!unmounted) {
+          photoUrls[job.key] = URL.createObjectURL(res.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        loadingPhotoKeys.delete(job.key);
+        activePhotoFetches--;
+        pumpPhotoQueue();
+      });
+  }
+}
 
 function getPhotoUrl(kind: 'garment' | 'preview' | 'base', file?: string | null): string | null {
   if (!file) return null;
@@ -278,20 +312,15 @@ function getPhotoUrl(kind: 'garment' | 'preview' | 'base', file?: string | null)
   if (photoUrls[key]) return photoUrls[key];
   if (!loadingPhotoKeys.has(key)) {
     loadingPhotoKeys.add(key);
-    api
-      .get(`/admin/wardrobe/photo/${kind}/${encodeURIComponent(file)}`, { responseType: 'blob' })
-      .then((res) => {
-        photoUrls[key] = URL.createObjectURL(res.data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        loadingPhotoKeys.delete(key);
-      });
+    photoQueue.push({ key, kind, file });
+    pumpPhotoQueue();
   }
   return null;
 }
 
 onUnmounted(() => {
+  unmounted = true;
+  photoQueue.length = 0;
   for (const url of Object.values(photoUrls)) {
     try {
       URL.revokeObjectURL(url);
@@ -525,6 +554,45 @@ async function onNewItemFile(e: Event) {
   if (!file) return;
   addForm.photoBase64 = await compressImage(file);
   input.value = '';
+}
+
+async function onBatchFiles(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (files.length === 0) return;
+
+  batchUploading.value = true;
+  batchProgress.done = 0;
+  batchProgress.total = files.length;
+  let okCount = 0;
+  let failCount = 0;
+
+  try {
+    for (const file of files) {
+      try {
+        const photoBase64 = await compressImage(file, 1280, 0.9);
+        await api.post('/admin/wardrobe/items', {
+          photoBase64,
+          autoClassify: true,
+          status: 'guardada',
+        });
+        okCount++;
+      } catch {
+        failCount++;
+      } finally {
+        batchProgress.done++;
+      }
+    }
+    await fetchOverview();
+    if (failCount === 0) {
+      toast.success(`${okCount} prendas agregadas y clasificadas con IA`);
+    } else {
+      toast.warning(`${okCount} prendas agregadas, ${failCount} fallaron`);
+    }
+  } finally {
+    batchUploading.value = false;
+  }
 }
 
 async function submitNewItem() {
