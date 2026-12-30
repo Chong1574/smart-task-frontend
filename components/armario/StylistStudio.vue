@@ -283,12 +283,26 @@
                       <p class="text-[10px] text-muted-foreground truncate">
                         {{ [cand.color, cand.fit_or_cut].filter(Boolean).join(' · ') }}
                       </p>
-                      <span
-                        v-if="cand.status !== 'guardada'"
-                        class="inline-block mt-0.5 text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
-                      >
-                        {{ STATUS_LABELS[cand.status] }}
-                      </span>
+                      <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                        <span
+                          v-if="compatBadgeFor(slot.category, cand.id) === 'good'"
+                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-400 font-medium"
+                        >
+                          ✨ Combina
+                        </span>
+                        <span
+                          v-else-if="compatBadgeFor(slot.category, cand.id) === 'warn'"
+                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
+                        >
+                          ⚠ Contraste
+                        </span>
+                        <span
+                          v-if="cand.status !== 'guardada'"
+                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
+                        >
+                          {{ STATUS_LABELS[cand.status] }}
+                        </span>
+                      </div>
                     </div>
                   </button>
                   <p v-if="filteredCandidatesForCategory(slot.category).length === 0" class="col-span-full text-xs text-muted-foreground py-2">
@@ -302,18 +316,31 @@
 
         <!-- Recent / Saved Outfits Strip -->
         <div class="rounded-2xl border border-border/60 bg-card p-4 space-y-3 shadow-xs">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-semibold text-sm">Outfits sugeridos y combinaciones recientes</h3>
-            <span class="text-xs text-muted-foreground">{{ outfits.length }} guardados</span>
+            <span class="text-xs text-muted-foreground">{{ filteredOutfits.length }} / {{ outfits.length }}</span>
           </div>
 
-          <div v-if="outfits.length === 0" class="text-xs text-muted-foreground py-4 text-center">
-            Aún no hay combinaciones guardadas. Genera una arriba o registra tu outfit desde la Pi 5.
+          <div v-if="outfits.length > 0" class="flex flex-wrap gap-1.5">
+            <button
+              v-for="pill in outfitFilterPills"
+              :key="pill"
+              type="button"
+              @click="outfitFilter = pill"
+              class="px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer"
+              :class="outfitFilter === pill ? 'bg-primary text-primary-foreground border-primary font-medium' : 'bg-secondary/50 border-border/60 text-muted-foreground hover:text-foreground'"
+            >
+              {{ pill }}
+            </button>
           </div>
 
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto">
+          <div v-if="filteredOutfits.length === 0" class="text-xs text-muted-foreground py-4 text-center">
+            {{ outfits.length === 0 ? 'Aún no hay combinaciones guardadas. Genera una arriba o registra tu outfit desde la Pi 5.' : 'Ningún outfit coincide con este filtro.' }}
+          </div>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto">
             <div
-              v-for="o in outfits"
+              v-for="o in filteredOutfits"
               :key="o.id"
               @click="emit('select-outfit', o)"
               class="flex items-center gap-2.5 p-2 rounded-xl border transition-all cursor-pointer group"
@@ -404,6 +431,7 @@ const props = defineProps<{
   outfits: WardrobeOutfit[];
   activeOutfit: WardrobeOutfit | null;
   settings: WardrobeSettings;
+  compatibleByItem?: Record<string, Array<{ id: string; score: number }>>;
   busyAi: boolean;
   capturingPi?: boolean;
   getPhotoUrl: (kind: 'garment' | 'preview' | 'base', file?: string | null) => string | null;
@@ -514,10 +542,66 @@ watch(openSlotPicker, () => {
 const candidatesForCategory = (cat: WardrobeCategory) =>
   props.items.filter((i) => i.category === cat);
 
+const outfitFilterPills = ['Todos', 'Oficina', 'Formal', 'Cita', 'Casual', 'Frío', 'Calor', 'Sport', 'Casa'];
+const outfitFilter = ref('Todos');
+
+const filteredOutfits = computed(() => {
+  if (outfitFilter.value === 'Todos') return props.outfits;
+  const f = outfitFilter.value.toLowerCase();
+  return props.outfits.filter((o) => {
+    const hay = `${o.title} ${o.occasion} ${o.weather} ${o.stylist_notes}`.toLowerCase();
+    if (f === 'oficina') return /oficina|junta|viernes|smart-casual|presentación/.test(hay);
+    if (f === 'formal') return /formal|ejecutiv|evento|saco|blazer/.test(hay);
+    if (f === 'cita') return /cita|cena|bar|tarde-noche/.test(hay);
+    if (f === 'casual') return /casual|urbano|fin de semana|streetwear|café|paseo|comida familiar/.test(hay);
+    if (f === 'frío') return o.weather === 'cold' || /frío|fresco|otoño|invierno|bufanda|polar|gamuza|pea coat/.test(hay);
+    if (f === 'calor') return o.weather === 'hot' || /calor|verano|bermuda/.test(hay);
+    if (f === 'sport') return /gym|gimnasio|sport|senderismo|entrenamiento|caminata/.test(hay);
+    if (f === 'casa') return /casa|pijama|dormir|descanso/.test(hay);
+    return true;
+  });
+});
+
+function compatScoreWithCurrent(cat: WardrobeCategory, candId: string): number | null {
+  const graph = props.compatibleByItem;
+  if (!graph || Object.keys(graph).length === 0) return null;
+  const otherEntries = Object.entries(selectedBySlot.value).filter(
+    ([c, id]) => c !== cat && Boolean(id)
+  ) as Array<[WardrobeCategory, string]>;
+  if (otherEntries.length === 0) return null;
+
+  const allowedPairs = new Set([
+    'bottom|top', 'bottom|shoes', 'shoes|top', 'jacket|top',
+    'bottom|jacket', 'jacket|shoes', 'accessory|top', 'accessory|jacket', 'pajama|top',
+  ]);
+  let sum = 0;
+  let checked = 0;
+  let blocked = false;
+  for (const [otherCat, otherId] of otherEntries) {
+    const pk = [cat, otherCat].sort().join('|');
+    if (!allowedPairs.has(pk)) continue;
+    checked++;
+    const edge = (graph[otherId] || []).find((e) => e.id === candId);
+    if (!edge) {
+      blocked = true;
+      break;
+    }
+    sum += edge.score;
+  }
+  if (blocked) return 0;
+  return checked > 0 ? Math.round(sum / checked) : null;
+}
+
+function compatBadgeFor(cat: WardrobeCategory, candId: string): 'good' | 'warn' | null {
+  const s = compatScoreWithCurrent(cat, candId);
+  if (s === null) return null;
+  return s > 0 ? 'good' : 'warn';
+}
+
 const filteredCandidatesForCategory = (cat: WardrobeCategory) => {
   const q = slotSearch.value.trim().toLowerCase();
   const currentId = selectedBySlot.value[cat];
-  return candidatesForCategory(cat).filter((i) => {
+  const filtered = candidatesForCategory(cat).filter((i) => {
     if (onlyCleanInPicker.value && i.id !== currentId && i.status !== 'guardada' && i.status !== 'limpia_sin_guardar') {
       return false;
     }
@@ -527,6 +611,11 @@ const filteredCandidatesForCategory = (cat: WardrobeCategory) => {
       .join(' ')
       .toLowerCase();
     return hay.includes(q);
+  });
+  return [...filtered].sort((a, b) => {
+    const sa = compatScoreWithCurrent(cat, a.id) ?? 50;
+    const sb = compatScoreWithCurrent(cat, b.id) ?? 50;
+    return sb - sa;
   });
 };
 
@@ -556,9 +645,8 @@ const activeViewMode = computed<'real' | 'ai' | 'lookbook'>(() => {
     if (viewMode.value === 'lookbook' && props.activeOutfit?.lookbookFile) return 'lookbook';
   }
   if (props.activeOutfit?.realPhotoFile) return 'real';
-  if (props.settings.baseBodyPhotoFile && props.activeOutfit?.aiPreviewFile) return 'ai';
-  if (props.activeOutfit?.lookbookFile) return 'lookbook';
   if (props.activeOutfit?.aiPreviewFile) return 'ai';
+  if (props.activeOutfit?.lookbookFile) return 'lookbook';
   return 'lookbook';
 });
 

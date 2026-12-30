@@ -87,6 +87,7 @@
       :outfits="outfits"
       :active-outfit="activeOutfit"
       :settings="settings"
+      :compatible-by-item="compatibleByItem"
       :busy-ai="busyAi"
       :capturing-pi="capturingPi"
       :get-photo-url="getPhotoUrl"
@@ -253,6 +254,7 @@ const items = ref<WardrobeItem[]>([]);
 const outfits = ref<WardrobeOutfit[]>([]);
 const activeOutfit = ref<WardrobeOutfit | null>(null);
 const settings = ref<WardrobeSettings>({ appearance_profile: null, baseBodyPhotoFile: null });
+const compatibleByItem = ref<Record<string, Array<{ id: string; score: number }>>>({});
 const summary = ref<WardrobeSummary>({
   total: 0,
   counts: {
@@ -362,11 +364,17 @@ function compressImage(file: File, maxDim = 1440, quality = 0.92): Promise<strin
 async function fetchOverview() {
   loading.value = true;
   try {
-    const { data } = await api.get('/admin/wardrobe/overview');
+    const [{ data }, graphRes] = await Promise.all([
+      api.get('/admin/wardrobe/overview'),
+      api.get('/admin/wardrobe/graph').catch(() => ({ data: null })),
+    ]);
     summary.value = data.summary || summary.value;
     items.value = data.items || [];
     outfits.value = data.outfits || [];
     settings.value = data.settings || { appearance_profile: null, baseBodyPhotoFile: null };
+    if (graphRes?.data?.compatibleByItem) {
+      compatibleByItem.value = graphRes.data.compatibleByItem;
+    }
     if (!activeOutfit.value && outfits.value.length > 0) {
       activeOutfit.value = outfits.value[0];
     } else if (activeOutfit.value) {
