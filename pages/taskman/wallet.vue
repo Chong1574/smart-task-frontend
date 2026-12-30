@@ -757,6 +757,7 @@
                   <option value="card">Tarjeta</option>
                   <option value="cash">Efectivo</option>
                   <option value="savings">Ahorro</option>
+                  <option value="investment">Inversión</option>
                   <option value="loan">Préstamo</option>
                 </select>
               </div>
@@ -861,6 +862,7 @@
                   <option value="card">Tarjeta</option>
                   <option value="cash">Efectivo</option>
                   <option value="savings">Ahorro</option>
+                  <option value="investment">Inversión</option>
                   <option value="loan">Préstamo</option>
                 </select>
               </div>
@@ -1151,7 +1153,7 @@
                 · {{ accountHistory.length }} movimientos
               </p>
             </div>
-            <button @click="historyAccount = null" class="text-muted-foreground hover:text-foreground p-2 rounded-lg hover:bg-secondary/50 transition-colors" title="Cerrar">
+            <button @click="historyAccountId = null" class="text-muted-foreground hover:text-foreground p-2 rounded-lg hover:bg-secondary/50 transition-colors" title="Cerrar">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
@@ -1408,7 +1410,7 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { onKeyStroke } from '@vueuse/core'
-import { isIncomingPairedTransaction } from '~/utils/date'
+import { getLocalTodayStr, isIncomingPairedTransaction } from '~/utils/date'
 import { useFinanceStore } from '~/stores/finance'
 import { useAuthStore } from '~/stores/auth'
 import type { Account, AccountType, TransactionType } from '~/stores/finance'
@@ -1474,6 +1476,8 @@ const isSubmittingCalibration = ref(false)
 onKeyStroke('Escape', () => {
   if (showCalibrateModal.value && !isSubmittingCalibration.value) showCalibrateModal.value = false
   else if (showManageCategoriesModal.value) showManageCategoriesModal.value = false
+  else if (selectedDayDateStr.value) closeDayModal()
+  else if (historyAccountId.value !== null) historyAccountId.value = null
   else if (showTransactionModal.value) showTransactionModal.value = false
   else if (showSubscriptionModal.value) showSubscriptionModal.value = false
   else if (showEditAccountModal.value) showEditAccountModal.value = false
@@ -1514,11 +1518,18 @@ const filterOnlyAntExpenses = ref<boolean>(false)
 const selectedDateFilter = ref<string | null>(null)
 const heatmapMonthOffset = ref<number>(0)
 
+const toLocalDateStr = (iso?: string | null): string => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? String(iso).slice(0, 10) : getLocalTodayStr(d)
+}
+
 const availableMonths = computed(() => {
   const months = new Set<string>()
   financeStore.transactions.forEach(tx => {
-    if (tx.date) {
-      months.add(tx.date.substring(0, 7)) // 'YYYY-MM'
+    const localStr = toLocalDateStr(tx.date)
+    if (localStr) {
+      months.add(localStr.substring(0, 7)) // 'YYYY-MM'
     }
   })
   return Array.from(months).sort().reverse().map(m => {
@@ -1547,9 +1558,9 @@ const ANT_EXCLUDED_CATS = new Set([
 const filteredTransactions = computed(() => {
   let list = financeStore.transactions
   if (selectedDateFilter.value) {
-    list = list.filter(tx => tx.date && tx.date.startsWith(selectedDateFilter.value!))
+    list = list.filter(tx => toLocalDateStr(tx.date) === selectedDateFilter.value)
   } else if (selectedMonth.value !== 'all') {
-    list = list.filter(tx => tx.date && tx.date.startsWith(selectedMonth.value))
+    list = list.filter(tx => toLocalDateStr(tx.date).startsWith(selectedMonth.value))
   }
   if (filterOnlyAntExpenses.value) {
     list = list.filter(tx => tx.type === 'expense' && Number(tx.amount) > 0 && Number(tx.amount) <= 180 && !tx.subscriptionId && !ANT_EXCLUDED_CATS.has(tx.category || ''))
@@ -1576,7 +1587,7 @@ watch([selectedMonth, searchQuery, filterOnlyAntExpenses, selectedDateFilter], (
 // --- Algoritmo 1: Presupuesto Diario Seguro (Safe-to-Spend) ---
 const safeToSpendMetrics = computed(() => {
   const now = new Date()
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const todayStr = getLocalTodayStr(now)
 
   // Días hasta el próximo ingreso fijo (o fin de quincena: día 15 o fin de mes)
   const upcomingIncome = financeStore.upcomingPayments.find(p => p.type === 'Ingreso' && p.daysRemaining > 0)
@@ -1602,7 +1613,7 @@ const safeToSpendMetrics = computed(() => {
 
   // Gasto variable de hoy
   const spentToday = financeStore.transactions
-    .filter(tx => tx.type === 'expense' && tx.date && tx.date.startsWith(todayStr) && !tx.subscriptionId && !NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || ''))
+    .filter(tx => tx.type === 'expense' && toLocalDateStr(tx.date) === todayStr && !tx.subscriptionId && !NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || ''))
     .reduce((sum, tx) => sum + Number(tx.amount), 0)
 
   const todayUsedPct = dailyAllowance > 0 ? Math.min(100, Math.round((spentToday / dailyAllowance) * 100)) : (spentToday > 0 ? 100 : 0)
@@ -1645,7 +1656,7 @@ const microSpendingInsights = computed(() => {
   const targetPeriod = selectedMonth.value === 'all' ? currentMonthKey : selectedMonth.value
 
   const periodExpenses = financeStore.transactions.filter(tx => 
-    tx.type === 'expense' && tx.date && tx.date.startsWith(targetPeriod) && !NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || '')
+    tx.type === 'expense' && toLocalDateStr(tx.date).startsWith(targetPeriod) && !NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || '')
   )
 
   const totalExpenses = periodExpenses.reduce((sum, tx) => sum + Number(tx.amount), 0)
@@ -1680,8 +1691,9 @@ const microSpendingInsights = computed(() => {
 
   const prevMonthSameDayTotal = financeStore.transactions
     .filter(tx => {
-      if (tx.type !== 'expense' || !tx.date || !tx.date.startsWith(prevMonthKey) || NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || '')) return false
-      const txDay = Number(tx.date.substring(8, 10))
+      const localStr = toLocalDateStr(tx.date)
+      if (tx.type !== 'expense' || !localStr.startsWith(prevMonthKey) || NON_OPERATIONAL_EXPENSE_CATS.has(tx.category || '')) return false
+      const txDay = Number(localStr.substring(8, 10))
       return txDay <= dom
     })
     .reduce((sum, tx) => sum + Number(tx.amount), 0)
@@ -1745,7 +1757,7 @@ function filterInMainList(dateStr: string) {
 const selectedDayData = computed(() => {
   if (!selectedDayDateStr.value) return null
   const dateStr = selectedDayDateStr.value
-  const dayTx = financeStore.transactions.filter(tx => tx.date && tx.date.startsWith(dateStr))
+  const dayTx = financeStore.transactions.filter(tx => toLocalDateStr(tx.date) === dateStr)
 
   const [y, m, d] = dateStr.split('-').map(Number)
   const dateObj = new Date(y, m - 1, d, 12, 0, 0)
@@ -1794,9 +1806,10 @@ const heatmapData = computed(() => {
 
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}`
   financeStore.transactions.forEach(tx => {
-    if (!tx.date || !tx.date.startsWith(prefix)) return
+    const localStr = toLocalDateStr(tx.date)
+    if (!localStr.startsWith(prefix)) return
     if (tx.type === 'expense') {
-      const dayNum = Number(tx.date.substring(8, 10))
+      const dayNum = Number(localStr.substring(8, 10))
       if (dailyMap[dayNum]) {
         dailyMap[dayNum].amount += Number(tx.amount)
         dailyMap[dayNum].count += 1
@@ -1906,10 +1919,13 @@ const creditCardOptimizer = computed(() => {
 
 // Historial por cuenta — pide al backend todos los mov de esa cuenta (no solo los 50
 // más recientes que trae el fetch global). Fallback al store si la llamada falla.
-const historyAccount = ref<Account | null>(null)
+const historyAccountId = ref<number | null>(null)
+const historyAccount = computed(() =>
+  historyAccountId.value === null ? null : financeStore.accounts.find(a => a.id === historyAccountId.value) || null
+)
 const accountHistory = ref<any[]>([])
 async function openHistory(acc: Account) {
-  historyAccount.value = acc
+  historyAccountId.value = acc.id
   accountHistory.value = financeStore.transactions
     .filter(tx => tx.accountId === acc.id)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -2052,7 +2068,7 @@ async function submitCalibration() {
   let minError = false
 
   try {
-    if (calibrateForm.reportedNoInterest > (acc.credit_limit || 0)) {
+    if ((acc.credit_limit || 0) > 0 && calibrateForm.reportedNoInterest > (acc.credit_limit || 0)) {
       calibrateForm.error = `El monto no puede ser mayor al límite de crédito (${acc.credit_limit})`;
       return;
     }
@@ -2243,7 +2259,7 @@ const submitAccount = async () => {
     initialBalance = -initialBalance;
   }
 
-  await financeStore.addAccount({
+  const ok = await financeStore.addAccount({
     name: accountForm.name,
     type: accountForm.type,
     sub_type: accountForm.type === 'card' ? accountForm.sub_type as any : 'n/a',
@@ -2257,6 +2273,7 @@ const submitAccount = async () => {
     minimum_payment_percentage: accountForm.minimum_payment_percentage || 5.0,
     currency: accountForm.currency
   })
+  if (!ok) return
   showAccountModal.value = false
   // reset
   accountForm.name = ''
@@ -2289,7 +2306,7 @@ const submitEditAccount = async () => {
   if (editAccountForm.id === null) return
 
   // ponytail: sin auto-convert. En edit el signo es intencional (balance > 0 en tarjeta = saldo a favor).
-  await financeStore.updateAccount(editAccountForm.id, {
+  const ok = await financeStore.updateAccount(editAccountForm.id, {
     name: editAccountForm.name,
     type: editAccountForm.type,
     sub_type: editAccountForm.type === 'card' ? editAccountForm.sub_type as any : 'n/a',
@@ -2303,6 +2320,7 @@ const submitEditAccount = async () => {
     minimum_payment_percentage: editAccountForm.minimum_payment_percentage || 5.0,
     currency: editAccountForm.currency
   })
+  if (!ok) return
   showEditAccountModal.value = false
   editingAccountId.value = null
 }
@@ -2377,11 +2395,10 @@ const submitSubscription = async () => {
     data.nextPaymentDate = null
   }
 
-  if (subForm.id) {
-    await financeStore.updateSubscription(subForm.id, data)
-  } else {
-    await financeStore.addSubscription(data)
-  }
+  const ok = subForm.id
+    ? await financeStore.updateSubscription(subForm.id, data)
+    : await financeStore.addSubscription(data)
+  if (!ok) return
   showSubscriptionModal.value = false
   subForm.id = null
   subForm.name = ''
@@ -2402,9 +2419,10 @@ const submitTransaction = async () => {
   const isCreditCard = financeStore.accounts.find(a => a.id === txForm.accountId)?.sub_type === 'credit';
   const installments = isCreditCard ? txForm.installments : 1;
 
+  let ok = false
   try {
     if (editingTransactionId.value) {
-      await financeStore.updateTransaction(editingTransactionId.value, {
+      ok = await financeStore.updateTransaction(editingTransactionId.value, {
         accountId: txForm.accountId,
         amount: txForm.amount,
         category: category,
@@ -2415,7 +2433,7 @@ const submitTransaction = async () => {
         subscriptionId: txForm.subscriptionId
       } as any)
     } else {
-      await financeStore.addTransaction({
+      ok = await financeStore.addTransaction({
         accountId: txForm.accountId,
         type: txForm.type,
         amount: txForm.amount,
@@ -2429,7 +2447,7 @@ const submitTransaction = async () => {
     }
   } finally {
     isSubmittingTx.value = false
-    closeTransactionModal()
+    if (ok) closeTransactionModal()
   }
 }
 
@@ -2640,7 +2658,7 @@ function getAccountBadge(acc: Account) {
 function getCreditUtilization(acc: Account) {
   const limit = Number(acc.credit_limit) || 0
   if (limit <= 0) return null
-  const used = Math.max(0, Math.abs(Number(acc.balance)))
+  const used = Math.abs(Math.min(0, Number(acc.balance)))
   const percentage = Math.min(100, Math.round((used / limit) * 100))
   let bgClass = 'bg-emerald-500'
   let textClass = 'text-emerald-500'

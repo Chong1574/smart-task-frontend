@@ -58,12 +58,15 @@
             :y="node.y + 12"
             text-anchor="middle"
             class="text-[10px] font-mono font-bold"
-            :fill="node.isDebt ? '#ef4444' : '#10b981'"
+            :fill="node.balance < 0 ? '#ef4444' : '#10b981'"
           >
-            {{ node.isDebt ? '-' : '' }}{{ shortMoney(Math.abs(node.balance)) }}
+            {{ node.balance < 0 ? '-' : '' }}{{ shortMoney(Math.abs(node.balance)) }}
           </text>
         </g>
       </svg>
+      <p v-if="accounts.length > 8" class="text-[10px] text-muted-foreground text-center mt-1">
+        Mostrando 8 principales de {{ accounts.length }} cuentas
+      </p>
     </div>
   </div>
 </template>
@@ -101,19 +104,22 @@ const SLOTS: Array<{ x: number; y: number }> = [
 ]
 
 const nodes = computed(() =>
-  props.accounts.slice(0, 8).map((acc, idx) => {
-    const pos = SLOTS[idx] || { x: 105, y: 45 }
-    const isDebt = acc.type === 'loan' || (acc.type === 'card' && acc.sub_type === 'credit')
-    const rawName = String(acc.name || 'Cuenta')
-    return {
-      id: acc.id ?? idx,
-      raw: acc,
-      x: pos.x,
-      y: pos.y,
-      shortName: rawName.length > 16 ? rawName.slice(0, 15) + '…' : rawName,
-      balance: Number(acc.balance) || 0,
-      isDebt,
-    }
-  })
+  [...props.accounts]
+    .sort((a, b) => Math.abs(Number(b.balance) || 0) - Math.abs(Number(a.balance) || 0))
+    .slice(0, 8)
+    .map((acc, idx) => {
+      const pos = SLOTS[idx] || { x: 105, y: 45 }
+      const isDebt = acc.type === 'loan' || (acc.type === 'card' && acc.sub_type === 'credit')
+      const rawName = String(acc.name || 'Cuenta')
+      return {
+        id: acc.id ?? idx,
+        raw: acc,
+        x: pos.x,
+        y: pos.y,
+        shortName: rawName.length > 16 ? rawName.slice(0, 15) + '…' : rawName,
+        balance: Number(acc.balance) || 0,
+        isDebt,
+      }
+    })
 )
 </script>

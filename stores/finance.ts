@@ -702,7 +702,7 @@ export const useFinanceStore = defineStore('finance', {
                                 isProvisionTransfer = true;
                                 if (sub.frequency === 'YEARLY') amountToPay = amountToPay / 12;
                                 else if (sub.frequency === 'SEMIANNUAL') amountToPay = amountToPay / 6;
-                                    if (sub.frequency === 'QUARTERLY') amountToPay = amountToPay / 3;
+                                else if (sub.frequency === 'QUARTERLY') amountToPay = amountToPay / 3;
                                 else if (sub.frequency === 'BIMONTHLY') amountToPay = amountToPay / 2;
                             }
                         }
@@ -713,13 +713,14 @@ export const useFinanceStore = defineStore('finance', {
                         }
                     }
                 } else {
+                    const payDay = sub.paymentDay ?? 1;
                     if (sub.frequency === 'WEEKLY') {
-                        const targetDow = sub.paymentDay === 7 ? 0 : sub.paymentDay;
+                        const targetDow = payDay === 7 ? 0 : payDay;
                         const delta = (targetDow - today.getDay() + 7) % 7 || 7;
                         nextDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + delta);
                     } else if (sub.frequency === 'SEMIMONTHLY') {
-                        const day1 = sub.paymentDay > 100 ? Math.floor(sub.paymentDay / 100) : sub.paymentDay;
-                        const day2 = sub.paymentDay > 100 ? sub.paymentDay % 100 : (day1 + 15 > 31 ? 31 : day1 + 15);
+                        const day1 = payDay > 100 ? Math.floor(payDay / 100) : payDay;
+                        const day2 = payDay > 100 ? payDay % 100 : (day1 + 15 > 31 ? 31 : day1 + 15);
                         
                         const date1 = new Date(today.getFullYear(), today.getMonth(), day1);
                         const date2 = new Date(today.getFullYear(), today.getMonth(), day2);
@@ -732,14 +733,14 @@ export const useFinanceStore = defineStore('finance', {
                             nextDate = new Date(today.getFullYear(), today.getMonth() + 1, day1);
                         }
                     } else {
-                        const currentMonthDueDate = new Date(today.getFullYear(), today.getMonth(), sub.paymentDay);
+                        const currentMonthDueDate = new Date(today.getFullYear(), today.getMonth(), payDay);
                         const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
                         const hasPaidThisMonth = state.transactions.some(t => 
                             t.subscriptionId === sub.id && new Date(t.date) >= currentMonthStart
                         );
 
                         if (hasPaidThisMonth) {
-                            nextDate = new Date(today.getFullYear(), today.getMonth() + 1, sub.paymentDay);
+                            nextDate = new Date(today.getFullYear(), today.getMonth() + 1, payDay);
                         } else {
                             if (currentMonthDueDate < today) {
                                 nextDate = currentMonthDueDate;
@@ -802,9 +803,12 @@ export const useFinanceStore = defineStore('finance', {
 
                 const daysRemaining = Math.ceil((nextDate.getTime() - today.getTime()) / (1000 * 3600 * 24));
                 
-                // Determinar el monto a pagar (monthly_payment si lo hay, o un estimado del saldo)
+                // Determinar el monto a pagar (statement sin intereses si existe, monthly_payment si lo hay, o estimado)
+                const hasStatementNoInterest = Boolean(acc.statement && acc.statement.noInterestPayment > 0);
                 let amountToPay = Number(acc.monthly_payment);
-                if (acc.payment_frequency === 'ONCE') {
+                if (hasStatementNoInterest && acc.statement) {
+                    amountToPay = acc.statement.noInterestPayment;
+                } else if (acc.payment_frequency === 'ONCE') {
                     amountToPay = Math.abs(Number(acc.balance));
                 } else if (!amountToPay || amountToPay === 0) {
                     // Si no hay pago mensual definido, sugerir un 5% del saldo o el total si es menor a 500
@@ -812,24 +816,26 @@ export const useFinanceStore = defineStore('finance', {
                     amountToPay = balance < 500 ? balance : balance * 0.05; 
                 }
 
-                // Descontar los pagos ya realizados en el ciclo actual.
-                // Usamos una ventana de 15 días (o la mitad del ciclo) para no tomar como "adelanto" un pago atrasado del mes anterior.
-                let cycleWindow = 15;
-                if (acc.payment_frequency === 'WEEKLY') cycleWindow = 3;
-                else if (acc.payment_frequency === 'BIWEEKLY') cycleWindow = 7;
+                // Descontar los pagos ya realizados en el ciclo actual (solo cuando no viene del estado de cuenta,
+                // ya que calculateStatement() ya descuenta los pagos recibidos).
+                if (!hasStatementNoInterest && acc.payment_frequency !== 'ONCE') {
+                    let cycleWindow = 15;
+                    if (acc.payment_frequency === 'WEEKLY') cycleWindow = 3;
+                    else if (acc.payment_frequency === 'BIWEEKLY') cycleWindow = 7;
 
-                const cycleStart = new Date(nextDate.getTime() - (cycleWindow * 24 * 3600 * 1000));
-                const nextDateEnd = new Date(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate(), 23, 59, 59);
+                    const cycleStart = new Date(nextDate.getTime() - (cycleWindow * 24 * 3600 * 1000));
+                    const nextDateEnd = new Date(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate(), 23, 59, 59);
 
-                const paymentsThisCycle = state.transactions.filter(t => 
-                    t.accountId === acc.id &&
-                    (t.type === 'credit_payment' || t.type === 'loan_payment') &&
-                    new Date(t.date) >= cycleStart &&
-                    new Date(t.date) <= nextDateEnd
-                );
+                    const paymentsThisCycle = state.transactions.filter(t => 
+                        t.accountId === acc.id &&
+                        (t.type === 'credit_payment' || t.type === 'loan_payment') &&
+                        t.direction !== 'out' &&
+                        !/^(Pago a|Transferencia a)/i.test(t.description || '') &&
+                        new Date(t.date) >= cycleStart &&
+                        new Date(t.date) <= nextDateEnd
+                    );
 
-                const totalPaidThisCycle = paymentsThisCycle.reduce((sum, t) => sum + Number(t.amount), 0);
-                if (acc.payment_frequency !== 'ONCE') {
+                    const totalPaidThisCycle = paymentsThisCycle.reduce((sum, t) => sum + Number(t.amount), 0);
                     amountToPay = Math.max(0, amountToPay - totalPaidThisCycle);
                 }
 
@@ -1172,37 +1178,49 @@ export const useFinanceStore = defineStore('finance', {
             }
         },
 
-        async deleteTransaction(id: number) {
+        async deleteTransaction(id: number): Promise<boolean> {
             try {
                 const res = await api.delete(`/finance/transactions/${id}`);
                 if (res.data.success) {
-                    await this.fetchTransactions();
-                    await this.fetchAccounts();
+                    await Promise.all([
+                        this.fetchTransactions(),
+                        this.fetchAccounts(),
+                        this.fetchSubscriptions(),
+                    ]);
+                    return true;
                 } else {
                     toast.error("Error al eliminar transacción: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
             } catch (err: any) {
                 console.error("Error deleting transaction:", err);
                 toast.error("Error de conexión al eliminar transacción: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
-        async updateTransaction(id: number, tx: Partial<Transaction>) {
+        async updateTransaction(id: number, tx: Partial<Transaction>): Promise<boolean> {
             try {
                 const res = await api.put(`/finance/transactions/${id}`, tx);
                 if (res.data.success) {
-                    await this.fetchTransactions();
-                    await this.fetchAccounts();
+                    await Promise.all([
+                        this.fetchTransactions(),
+                        this.fetchAccounts(),
+                        this.fetchSubscriptions(),
+                    ]);
+                    return true;
                 } else {
                     toast.error("Error al actualizar transacción: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
             } catch (err: any) {
                 console.error("Error updating transaction:", err);
                 toast.error("Error de conexión al actualizar transacción: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
-        async addAccount(account: Omit<Account, 'id' | 'color'>) {
+        async addAccount(account: Omit<Account, 'id' | 'color'>): Promise<boolean> {
             try {
                 const payload = {
                     name: account.name,
@@ -1210,8 +1228,8 @@ export const useFinanceStore = defineStore('finance', {
                     subType: account.subType ?? account.sub_type,
                     balance: account.balance,
                     creditLimit: account.creditLimit ?? account.credit_limit,
-                    cutoffDay: account.cutoffDay ?? account.cutoff_day,
-                    paymentDay: account.paymentDay ?? account.payment_day,
+                    cutoffDay: (account.cutoffDay ?? account.cutoff_day) || null,
+                    paymentDay: (account.paymentDay ?? account.payment_day) || null,
                     interestRate: account.interestRate ?? account.interest_rate,
                     monthlyPayment: account.monthlyPayment ?? account.monthly_payment,
                     paymentFrequency: account.paymentFrequency ?? account.payment_frequency,
@@ -1221,16 +1239,19 @@ export const useFinanceStore = defineStore('finance', {
                 const res = await api.post('/finance/accounts', payload);
                 if (res.data.success) {
                     await this.fetchAccounts();
+                    return true;
                 } else {
                     toast.error("Error al agregar cuenta: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
             } catch (err: any) {
                 console.error("Error creating account:", err);
                 toast.error("Error de conexión al agregar cuenta: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
-        async updateAccount(id: number, changes: Partial<Account>) {
+        async updateAccount(id: number, changes: Partial<Account>): Promise<boolean> {
             try {
                 // ponytail: mapeo explícito snake→camel; spread mezclaba ambos y el schema .strict() lo rechazaba
                 const map: Record<string, string> = {
@@ -1251,21 +1272,33 @@ export const useFinanceStore = defineStore('finance', {
                 const res = await api.put(`/finance/accounts/${id}`, payload);
                 if (res.data.success) {
                     await this.fetchAccounts();
+                    return true;
+                } else {
+                    toast.error("Error al actualizar cuenta: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
             } catch (err: any) {
                 console.error("Error updating account:", err);
                 toast.error("Error al actualizar cuenta: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
-        async deleteAccount(id: number) {
+        async deleteAccount(id: number): Promise<boolean> {
             try {
                 const res = await api.delete(`/finance/accounts/${id}`);
                 if (res.data.success) {
                     this.accounts = this.accounts.filter(a => a.id !== id);
+                    this.transactions = this.transactions.filter(t => t.accountId !== id);
+                    this.subscriptions = this.subscriptions.map(s => s.accountId === id ? { ...s, accountId: null } : s);
+                    return true;
                 }
-            } catch (err) {
+                toast.error("Error al eliminar cuenta: " + (res.data.message || "Error desconocido"));
+                return false;
+            } catch (err: any) {
                 console.error("Error deleting account:", err);
+                toast.error("Error de conexión al eliminar cuenta: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
@@ -1391,17 +1424,20 @@ export const useFinanceStore = defineStore('finance', {
             }
         },
 
-        async addSubscription(sub: Omit<Subscription, 'id'>) {
+        async addSubscription(sub: Omit<Subscription, 'id'>): Promise<boolean> {
             try {
                 const res = await api.post('/finance/subscriptions', sub);
                 if (res.data.success) {
                     await this.fetchSubscriptions();
+                    return true;
                 } else {
                     toast.error("Error al agregar suscripción: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
             } catch (err: any) {
                 console.error("Error adding subscription:", err);
                 toast.error("Error de conexión al agregar suscripción: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
@@ -1412,14 +1448,20 @@ export const useFinanceStore = defineStore('finance', {
             } catch (err) { console.error(err); }
         },
 
-        async updateSubscription(id: number, sub: Partial<Subscription>) {
+        async updateSubscription(id: number, sub: Partial<Subscription>): Promise<boolean> {
             try {
                 const res = await api.put(`/finance/subscriptions/${id}`, sub);
                 if (res.data.success) {
                     await this.fetchSubscriptions();
+                    return true;
+                } else {
+                    toast.error("Error al actualizar suscripción: " + (res.data.message || "Error desconocido"));
+                    return false;
                 }
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Error updating subscription:", err);
+                toast.error("Error de conexión al actualizar suscripción: " + (err.response?.data?.message || err.message || "Error desconocido"));
+                return false;
             }
         },
 
