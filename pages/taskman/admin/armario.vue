@@ -122,6 +122,14 @@
       @transition="onLaundryTransition"
     />
 
+    <WardrobeGraphPanel
+      v-else-if="activeTab === 'graph'"
+      :items="items"
+      :graph="graphData"
+      :get-photo-url="getPhotoUrl"
+      @preview-combo="onPreviewFromGraph"
+    />
+
     <!-- Add Garment Modal -->
     <div v-if="showAddModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-card p-5 space-y-4 shadow-2xl">
@@ -211,16 +219,18 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Camera, Lock, Plus, RefreshCw, Shirt, Sparkles, Upload, WashingMachine, X } from 'lucide-vue-next';
+import { Camera, Lock, Network, Plus, RefreshCw, Shirt, Sparkles, Upload, WashingMachine, X } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import api from '~/utils/api';
 import { useAuthStore } from '~/stores/auth';
 import StylistStudio from '~/components/armario/StylistStudio.vue';
 import ClosetGrid from '~/components/armario/ClosetGrid.vue';
 import LaundryPanel from '~/components/armario/LaundryPanel.vue';
+import WardrobeGraphPanel from '~/components/armario/WardrobeGraphPanel.vue';
 import {
   CATEGORY_LABELS,
   STATUS_LABELS,
+  type WardrobeGraphData,
   type WardrobeItem,
   type WardrobeOutfit,
   type WardrobeSettings,
@@ -238,9 +248,10 @@ const tabs = [
   { key: 'stylist', label: 'Estilista & Probador IA', icon: Sparkles },
   { key: 'closet', label: 'Clóset & Prendas', icon: Shirt },
   { key: 'laundry', label: 'Lavandería & Tandas', icon: WashingMachine },
+  { key: 'graph', label: 'Grafo & Colorimetría', icon: Network },
 ] as const;
 
-const activeTab = ref<'stylist' | 'closet' | 'laundry'>('stylist');
+const activeTab = ref<'stylist' | 'closet' | 'laundry' | 'graph'>('stylist');
 const statusFilter = ref<string>('all');
 const loading = ref(false);
 const busyAi = ref(false);
@@ -254,6 +265,7 @@ const items = ref<WardrobeItem[]>([]);
 const outfits = ref<WardrobeOutfit[]>([]);
 const activeOutfit = ref<WardrobeOutfit | null>(null);
 const settings = ref<WardrobeSettings>({ appearance_profile: null, baseBodyPhotoFile: null });
+const graphData = ref<WardrobeGraphData | null>(null);
 const compatibleByItem = ref<Record<string, Array<{ id: string; score: number }>>>({});
 const summary = ref<WardrobeSummary>({
   total: 0,
@@ -372,6 +384,9 @@ async function fetchOverview() {
     items.value = data.items || [];
     outfits.value = data.outfits || [];
     settings.value = data.settings || { appearance_profile: null, baseBodyPhotoFile: null };
+    if (graphRes?.data?.ok) {
+      graphData.value = graphRes.data;
+    }
     if (graphRes?.data?.compatibleByItem) {
       compatibleByItem.value = graphRes.data.compatibleByItem;
     }
@@ -452,6 +467,18 @@ async function onPreviewOutfit(payload: {
   } finally {
     busyAi.value = false;
   }
+}
+
+async function onPreviewFromGraph(payload: { garmentIds: string[]; title: string; occasion: string }) {
+  activeTab.value = 'stylist';
+  await onPreviewOutfit({
+    garmentIds: payload.garmentIds,
+    occasion: payload.occasion,
+    weather: 'mild',
+    title: payload.title,
+    stylistNotes: 'Combinación validada desde el Grafo de Compatibilidad.',
+    generateAi: false,
+  });
 }
 
 async function onWearOutfit(payload: { outfitId: string; garmentIds: string[] }) {

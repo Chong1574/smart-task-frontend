@@ -97,3 +97,64 @@ export const CATEGORY_LABELS: Record<WardrobeCategory, string> = {
   accessory: 'Accesorios',
   underwear: 'Ropa interior',
 };
+
+export interface WardrobeGraphEdgeRef {
+  id: string;
+  score: number;
+}
+
+export interface WardrobeGraphNode {
+  id: string;
+  name: string;
+  category: WardrobeCategory;
+  color: string;
+  colorFamily: string;
+  isNeutral: boolean;
+  isPowerColor: boolean;
+  isCautionColor: boolean;
+  pattern: string;
+  formality: string;
+  season: string;
+  isShorts: boolean;
+  isRipped: boolean;
+  isHeavyCold: boolean;
+  isStructuredTop: boolean;
+  flatteryScore: number;
+  flatteryNotes: string[];
+  degree: number;
+}
+
+export interface WardrobeGraphTopItem {
+  id: string;
+  name: string;
+  category: WardrobeCategory;
+  degree: number;
+  flatteryScore: number;
+}
+
+export interface WardrobeGraphHardItem {
+  id: string;
+  name: string;
+  category: WardrobeCategory;
+  degree: number;
+  reason: string;
+}
+
+export interface WardrobeGraphStats {
+  totalItems: number;
+  totalEdges: number;
+  avgDegree: number;
+  byCategory: Record<string, number>;
+  byColorFamily: Record<string, number>;
+  topVersatile: WardrobeGraphTopItem[];
+  hardestToPair: WardrobeGraphHardItem[];
+  estimatedValidCoreOutfits: number;
+}
+
+export interface WardrobeGraphData {
+  ok: boolean;
+  generatedAt: string;
+  stats: WardrobeGraphStats;
+  compatibleByItem: Record<string, WardrobeGraphEdgeRef[]>;
+  nodeAudit: WardrobeGraphNode[];
+}
