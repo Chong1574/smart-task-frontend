@@ -391,7 +391,7 @@ async function fetchOverview() {
       compatibleByItem.value = graphRes.data.compatibleByItem;
     }
     if (!activeOutfit.value && outfits.value.length > 0) {
-      activeOutfit.value = outfits.value[0];
+      activeOutfit.value = outfits.value.find((o) => o.realPhotoFile || o.aiPreviewFile) || outfits.value[0];
     } else if (activeOutfit.value) {
       const refreshed = outfits.value.find((o) => o.id === activeOutfit.value!.id);
       if (refreshed) activeOutfit.value = refreshed;

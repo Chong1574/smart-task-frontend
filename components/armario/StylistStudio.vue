@@ -665,7 +665,7 @@ onUnmounted(stopPiCountdown);
 const quickOccasions = ['Cena casual', 'Oficina / Junta', 'Salir / Cita', 'Sport / Gym', 'En casa'];
 const occasionInput = ref('Cena casual');
 const weatherInput = ref('mild');
-const autoAiOnSuggest = ref(true);
+const autoAiOnSuggest = ref(false);
 const autoAiOnSwap = ref(false);
 const openSlotPicker = ref<WardrobeCategory | null>(null);
 const slotSearch = ref('');
@@ -775,24 +775,29 @@ watch(openSlotPicker, () => {
 const candidatesForCategory = (cat: WardrobeCategory) =>
   props.items.filter((i) => i.category === cat);
 
-const outfitFilterPills = ['Todos', 'Oficina', 'Formal', 'Cita', 'Casual', 'Frío', 'Calor', 'Sport', 'Casa'];
+const outfitFilterPills = ['Todos', 'Con IA / Real', 'Oficina', 'Formal', 'Cita', 'Casual', 'Frío', 'Calor', 'Sport', 'Casa'];
 const outfitFilter = ref('Todos');
 
 const filteredOutfits = computed(() => {
-  if (outfitFilter.value === 'Todos') return props.outfits;
   const f = outfitFilter.value.toLowerCase();
-  return props.outfits.filter((o) => {
-    const hay = `${o.title} ${o.occasion} ${o.weather} ${o.stylist_notes}`.toLowerCase();
-    if (f === 'oficina') return /oficina|junta|viernes|smart-casual|presentación/.test(hay);
-    if (f === 'formal') return /formal|ejecutiv|evento|saco|blazer/.test(hay);
-    if (f === 'cita') return /cita|cena|bar|tarde-noche/.test(hay);
-    if (f === 'casual') return /casual|urbano|fin de semana|streetwear|café|paseo|comida familiar/.test(hay);
-    if (f === 'frío') return o.weather === 'cold' || /frío|fresco|otoño|invierno|bufanda|polar|gamuza|pea coat/.test(hay);
-    if (f === 'calor') return o.weather === 'hot' || /calor|verano|bermuda/.test(hay);
-    if (f === 'sport') return /gym|gimnasio|sport|senderismo|entrenamiento|caminata/.test(hay);
-    if (f === 'casa') return /casa|pijama|dormir|descanso/.test(hay);
-    return true;
-  });
+  const list =
+    outfitFilter.value === 'Todos'
+      ? props.outfits
+      : props.outfits.filter((o) => {
+          if (f === 'con ia / real') return Boolean(o.realPhotoFile || o.aiPreviewFile);
+          const hay = `${o.title} ${o.occasion} ${o.weather} ${o.stylist_notes}`.toLowerCase();
+          if (f === 'oficina') return /oficina|junta|viernes|smart-casual|presentación/.test(hay);
+          if (f === 'formal') return /formal|ejecutiv|evento|saco|blazer/.test(hay);
+          if (f === 'cita') return /cita|cena|bar|tarde-noche/.test(hay);
+          if (f === 'casual') return /casual|urbano|fin de semana|streetwear|café|paseo|comida familiar/.test(hay);
+          if (f === 'frío') return o.weather === 'cold' || /frío|fresco|otoño|invierno|bufanda|polar|gamuza|pea coat/.test(hay);
+          if (f === 'calor') return o.weather === 'hot' || /calor|verano|bermuda/.test(hay);
+          if (f === 'sport') return /gym|gimnasio|sport|senderismo|entrenamiento|caminata/.test(hay);
+          if (f === 'casa') return /casa|pijama|dormir|descanso/.test(hay);
+          return true;
+        });
+  const rank = (o: WardrobeOutfit) => (o.realPhotoFile ? 0 : o.aiPreviewFile ? 1 : 2);
+  return [...list].sort((a, b) => rank(a) - rank(b));
 });
 
 function compatScoreWithCurrent(cat: WardrobeCategory, candId: string): number | null {
