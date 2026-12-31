@@ -84,13 +84,24 @@
           </span>
         </div>
 
-        <div class="relative bg-neutral-950/90 aspect-[3/4] flex items-center justify-center overflow-hidden">
+        <div class="relative bg-neutral-950/90 aspect-[3/4] flex items-center justify-center overflow-hidden group">
           <img
             v-if="activeStageUrl"
             :src="activeStageUrl"
             alt="Vista previa del outfit"
-            class="w-full h-full object-contain"
+            class="w-full h-full object-contain cursor-zoom-in"
+            @click="zoomedStage = true"
           />
+          <button
+            v-if="activeStageUrl"
+            type="button"
+            @click="zoomedStage = true"
+            class="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-xl bg-black/70 hover:bg-black/85 border border-white/15 text-white text-[11px] font-medium inline-flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+            title="Ampliar vista previa"
+          >
+            <ZoomIn class="w-3.5 h-3.5" />
+            <span>Ampliar</span>
+          </button>
           <div v-else class="text-center p-6 space-y-2 text-muted-foreground">
             <Shirt class="w-10 h-10 mx-auto opacity-40" />
             <p class="text-sm font-medium">Pide a Alena un outfit o arma una combinación</p>
@@ -195,15 +206,28 @@
               class="rounded-xl border border-border/60 bg-background/60 p-3 space-y-2.5"
             >
               <div class="flex items-center gap-3">
-                <div class="w-14 h-14 rounded-lg bg-secondary overflow-hidden shrink-0 flex items-center justify-center border border-border/50">
+                <button
+                  type="button"
+                  :disabled="!slotItem(slot.category) || !getItemThumb(slotItem(slot.category)!)"
+                  @click="slotItem(slot.category) && getItemThumb(slotItem(slot.category)!) && openGarmentLightbox(slotItem(slot.category)!, slot.category)"
+                  class="relative w-16 h-16 rounded-xl bg-secondary overflow-hidden shrink-0 flex items-center justify-center border border-border/50 group focus:outline-none"
+                  :class="slotItem(slot.category) && getItemThumb(slotItem(slot.category)!) ? 'cursor-zoom-in hover:border-primary/50' : 'cursor-default'"
+                  :title="slotItem(slot.category) && getItemThumb(slotItem(slot.category)!) ? 'Ver foto grande' : ''"
+                >
                   <img
                     v-if="slotItem(slot.category) && getItemThumb(slotItem(slot.category)!)"
                     :src="getItemThumb(slotItem(slot.category)!)!"
-                    class="w-full h-full object-contain p-0.5 bg-neutral-950/30"
+                    class="w-full h-full object-contain p-1 bg-neutral-950/30 transition-transform duration-150 group-hover:scale-105"
                     alt=""
                   />
                   <Shirt v-else class="w-5 h-5 text-muted-foreground/50" />
-                </div>
+                  <span
+                    v-if="slotItem(slot.category) && getItemThumb(slotItem(slot.category)!)"
+                    class="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-md bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <ZoomIn class="w-3 h-3" />
+                  </span>
+                </button>
 
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
@@ -265,46 +289,66 @@
                   </label>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto">
-                  <button
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[440px] overflow-y-auto pr-1">
+                  <div
                     v-for="cand in filteredCandidatesForCategory(slot.category)"
                     :key="cand.id"
-                    type="button"
+                    role="button"
+                    tabindex="0"
                     @click="pickSlotItem(slot.category, cand.id)"
-                    class="flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer"
-                    :class="slotItem(slot.category)?.id === cand.id ? 'border-primary bg-primary/10' : 'border-border/50 hover:border-primary/40 bg-card'"
+                    @keydown.enter.prevent="pickSlotItem(slot.category, cand.id)"
+                    @keydown.space.prevent="pickSlotItem(slot.category, cand.id)"
+                    class="rounded-xl border overflow-hidden flex flex-col text-left transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    :class="slotItem(slot.category)?.id === cand.id ? 'border-primary bg-primary/10 ring-1 ring-primary/40' : 'border-border/50 hover:border-primary/50 bg-card'"
                   >
-                    <div class="w-10 h-10 rounded bg-secondary overflow-hidden shrink-0 flex items-center justify-center">
-                      <img v-if="getItemThumb(cand)" :src="getItemThumb(cand)!" class="w-full h-full object-contain p-0.5 bg-neutral-950/30" alt="" />
-                      <Shirt v-else class="w-4 h-4 text-muted-foreground/50" />
+                    <div class="relative h-36 sm:h-40 w-full bg-neutral-950/75 flex items-center justify-center p-2 overflow-hidden">
+                      <img
+                        v-if="getItemThumb(cand)"
+                        :src="getItemThumb(cand)!"
+                        class="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-150 group-hover:scale-105"
+                        :alt="cand.nickname || cand.name"
+                      />
+                      <Shirt v-else class="w-7 h-7 text-muted-foreground/40" />
+
+                      <span
+                        v-if="compatBadgeFor(slot.category, cand.id) === 'good'"
+                        class="absolute top-2 left-2 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold backdrop-blur-xs"
+                      >
+                        ✨ Combina
+                      </span>
+                      <span
+                        v-else-if="compatBadgeFor(slot.category, cand.id) === 'warn'"
+                        class="absolute top-2 left-2 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 font-semibold backdrop-blur-xs"
+                      >
+                        ⚠ Contraste
+                      </span>
+
+                      <button
+                        v-if="getItemThumb(cand)"
+                        type="button"
+                        @click.stop="openGarmentLightbox(cand, slot.category)"
+                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-white flex items-center justify-center transition-opacity cursor-pointer"
+                        title="Ver foto grande"
+                      >
+                        <ZoomIn class="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-xs font-semibold truncate">{{ cand.nickname || cand.name }}</p>
+
+                    <div class="p-2.5 space-y-1 flex-1 flex flex-col">
+                      <p class="text-xs font-semibold leading-snug line-clamp-2">{{ cand.nickname || cand.name }}</p>
                       <p class="text-[10px] text-muted-foreground truncate">
                         {{ [cand.color, cand.fit_or_cut].filter(Boolean).join(' · ') }}
                       </p>
-                      <div class="flex flex-wrap items-center gap-1 mt-0.5">
-                        <span
-                          v-if="compatBadgeFor(slot.category, cand.id) === 'good'"
-                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-400 font-medium"
-                        >
-                          ✨ Combina
-                        </span>
-                        <span
-                          v-else-if="compatBadgeFor(slot.category, cand.id) === 'warn'"
-                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
-                        >
-                          ⚠ Contraste
-                        </span>
-                        <span
-                          v-if="cand.status !== 'guardada'"
-                          class="inline-block text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-medium"
-                        >
+                      <p v-if="cand.distinguishing_details" class="text-[10px] text-primary/90 truncate">
+                        {{ cand.distinguishing_details }}
+                      </p>
+                      <div v-if="cand.status !== 'guardada'" class="pt-0.5 mt-auto">
+                        <span class="inline-block text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">
                           {{ STATUS_LABELS[cand.status] }}
                         </span>
                       </div>
                     </div>
-                  </button>
+                  </div>
                   <p v-if="filteredCandidatesForCategory(slot.category).length === 0" class="col-span-full text-xs text-muted-foreground py-2">
                     No hay prendas que coincidan con ese filtro.
                   </p>
@@ -418,12 +462,142 @@
         </details>
       </div>
     </div>
+
+    <!-- Garment Full-Screen Lightbox -->
+    <div
+      v-if="zoomedGarment"
+      @click="zoomedGarment = null"
+      class="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 cursor-zoom-out"
+    >
+      <div
+        @click.stop
+        class="relative max-w-2xl w-full rounded-2xl border border-border/60 bg-card overflow-hidden shadow-2xl cursor-default"
+      >
+        <div class="px-4 py-3 border-b border-border/50 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-sm truncate">{{ zoomedGarment.item.nickname || zoomedGarment.item.name }}</p>
+            <p class="text-xs text-muted-foreground truncate">
+              {{ [zoomedGarment.item.color, zoomedGarment.item.fit_or_cut, zoomedGarment.item.brand_style].filter(Boolean).join(' · ') }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span v-if="lightboxList.length > 1 && lightboxIndex >= 0" class="text-[11px] font-medium text-muted-foreground tabular-nums">
+              {{ lightboxIndex + 1 }} / {{ lightboxList.length }}
+            </span>
+            <button type="button" @click="zoomedGarment = null" class="p-1.5 rounded-lg hover:bg-secondary cursor-pointer" title="Cerrar">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div class="relative bg-neutral-950/90 p-4 flex items-center justify-center min-h-[280px] max-h-[72vh]">
+          <button
+            v-if="lightboxList.length > 1"
+            type="button"
+            @click="stepLightbox(-1)"
+            class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-white flex items-center justify-center cursor-pointer"
+            title="Anterior (←)"
+          >
+            <ChevronLeft class="w-5 h-5" />
+          </button>
+
+          <img
+            v-if="getItemThumb(zoomedGarment.item)"
+            :src="getItemThumb(zoomedGarment.item)!"
+            :alt="zoomedGarment.item.nickname || zoomedGarment.item.name"
+            class="max-w-full max-h-[68vh] w-auto h-auto object-contain rounded-lg"
+          />
+          <Shirt v-else class="w-12 h-12 text-muted-foreground/40" />
+
+          <button
+            v-if="lightboxList.length > 1"
+            type="button"
+            @click="stepLightbox(1)"
+            class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-white flex items-center justify-center cursor-pointer"
+            title="Siguiente (→)"
+          >
+            <ChevronRight class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="px-4 py-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <p v-if="zoomedGarment.item.distinguishing_details" class="text-xs text-foreground/90">
+              {{ zoomedGarment.item.distinguishing_details }}
+            </p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-muted-foreground font-medium">
+                {{ STATUS_LABELS[zoomedGarment.item.status] }}
+              </span>
+              <span
+                v-if="compatBadgeFor(zoomedGarment.category, zoomedGarment.item.id) === 'good'"
+                class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold"
+              >
+                ✨ Combina
+              </span>
+              <span
+                v-else-if="compatBadgeFor(zoomedGarment.category, zoomedGarment.item.id) === 'warn'"
+                class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold"
+              >
+                ⚠ Contraste
+              </span>
+            </div>
+          </div>
+
+          <button
+            v-if="slotItem(zoomedGarment.category)?.id !== zoomedGarment.item.id"
+            type="button"
+            @click="selectFromLightbox"
+            class="h-9 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+          >
+            <Check class="w-3.5 h-3.5" />
+            <span>Elegir esta prenda</span>
+          </button>
+          <span
+            v-else
+            class="h-9 px-3.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+          >
+            <Check class="w-3.5 h-3.5" />
+            <span>Seleccionada ✓</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Stage Full-Screen Lightbox -->
+    <div
+      v-if="zoomedStage && activeStageUrl"
+      @click="zoomedStage = false"
+      class="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 cursor-zoom-out"
+    >
+      <div
+        @click.stop
+        class="relative max-w-3xl w-full rounded-2xl border border-border/60 bg-card overflow-hidden shadow-2xl cursor-default"
+      >
+        <div class="px-4 py-3 border-b border-border/50 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-serif font-bold text-sm truncate">{{ activeOutfit?.title || 'Vista previa del outfit' }}</p>
+            <p class="text-xs text-muted-foreground truncate">{{ viewBadgeText }}</p>
+          </div>
+          <button type="button" @click="zoomedStage = false" class="p-1.5 rounded-lg hover:bg-secondary cursor-pointer" title="Cerrar">
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+        <div class="bg-neutral-950/90 p-4 flex items-center justify-center max-h-[82vh]">
+          <img
+            :src="activeStageUrl"
+            :alt="activeOutfit?.title || 'Vista previa del outfit'"
+            class="max-w-full max-h-[76vh] w-auto h-auto object-contain rounded-lg"
+          />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
-import { Camera, Check, Loader2, Search, Shirt, Sparkles, Trash2, Upload, User, Wand2, X } from 'lucide-vue-next';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Camera, Check, ChevronLeft, ChevronRight, Loader2, Search, Shirt, Sparkles, Trash2, Upload, User, Wand2, X, ZoomIn } from 'lucide-vue-next';
 import { STATUS_LABELS, type WardrobeCategory, type WardrobeItem, type WardrobeOutfit, type WardrobeSettings } from '~/types/armario';
 
 const props = defineProps<{
@@ -498,6 +672,65 @@ const slotSearch = ref('');
 const onlyCleanInPicker = ref(true);
 const viewMode = ref<'auto' | 'real' | 'ai' | 'lookbook'>('auto');
 const selectedBySlot = ref<Partial<Record<WardrobeCategory, string>>>({});
+const zoomedGarment = ref<{ item: WardrobeItem; category: WardrobeCategory } | null>(null);
+const zoomedStage = ref(false);
+
+const lightboxList = computed(() => {
+  if (!zoomedGarment.value) return [] as WardrobeItem[];
+  const list = filteredCandidatesForCategory(zoomedGarment.value.category);
+  if (list.some((i) => i.id === zoomedGarment.value!.item.id)) return list;
+  return [zoomedGarment.value.item, ...list];
+});
+
+const lightboxIndex = computed(() => {
+  if (!zoomedGarment.value) return -1;
+  return lightboxList.value.findIndex((i) => i.id === zoomedGarment.value!.item.id);
+});
+
+function openGarmentLightbox(item: WardrobeItem, category: WardrobeCategory) {
+  zoomedGarment.value = { item, category };
+}
+
+function stepLightbox(delta: number) {
+  if (!zoomedGarment.value || lightboxList.value.length <= 1) return;
+  const idx = lightboxIndex.value;
+  if (idx < 0) return;
+  const nextIdx = (idx + delta + lightboxList.value.length) % lightboxList.value.length;
+  zoomedGarment.value = { item: lightboxList.value[nextIdx], category: zoomedGarment.value.category };
+}
+
+function selectFromLightbox() {
+  if (!zoomedGarment.value) return;
+  const { item, category } = zoomedGarment.value;
+  zoomedGarment.value = null;
+  pickSlotItem(category, item.id);
+}
+
+function onLightboxKeydown(e: KeyboardEvent) {
+  if (!zoomedGarment.value && !zoomedStage.value) return;
+  if (e.key === 'Escape') {
+    zoomedGarment.value = null;
+    zoomedStage.value = false;
+  } else if (zoomedGarment.value && e.key === 'ArrowLeft') {
+    e.preventDefault();
+    stepLightbox(-1);
+  } else if (zoomedGarment.value && e.key === 'ArrowRight') {
+    e.preventDefault();
+    stepLightbox(1);
+  }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onLightboxKeydown);
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onLightboxKeydown);
+  }
+});
 
 const coreSlots: Array<{ category: WardrobeCategory; label: string; optional?: boolean }> = [
   { category: 'top', label: 'Top / Playera' },

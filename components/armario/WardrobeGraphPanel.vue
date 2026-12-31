@@ -235,15 +235,28 @@
           <template v-else>
             <!-- Selected Garment Header -->
             <div class="flex gap-3.5 items-start">
-              <div class="w-20 h-24 rounded-xl border border-border/60 bg-neutral-900/90 overflow-hidden shrink-0 flex items-center justify-center">
+              <button
+                type="button"
+                :disabled="!selectedPhotoUrl"
+                @click="selectedPhotoUrl && (zoomedGraphNode = selectedNode)"
+                class="relative w-20 h-24 rounded-xl border border-border/60 bg-neutral-900/90 overflow-hidden shrink-0 flex items-center justify-center group focus:outline-none"
+                :class="selectedPhotoUrl ? 'cursor-zoom-in hover:border-primary/50' : 'cursor-default'"
+                :title="selectedPhotoUrl ? 'Ver foto grande' : ''"
+              >
                 <img
                   v-if="selectedPhotoUrl"
                   :src="selectedPhotoUrl"
                   :alt="selectedDisplayName"
-                  class="w-full h-full object-contain p-1"
+                  class="w-full h-full object-contain p-1 transition-transform duration-150 group-hover:scale-105"
                 />
                 <span v-else class="text-[10px] text-muted-foreground text-center px-1">Sin foto</span>
-              </div>
+                <span
+                  v-if="selectedPhotoUrl"
+                  class="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <ZoomIn class="w-3 h-3" />
+                </span>
+              </button>
 
               <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -328,15 +341,18 @@
                 Sin prendas compatibles con score ≥ {{ minScore }} en este filtro.
               </div>
 
-              <div v-else class="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
-                <button
+              <div v-else class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1">
+                <div
                   v-for="entry in visibleNeighbors"
                   :key="entry.node.id"
-                  type="button"
+                  role="button"
+                  tabindex="0"
                   @click="selectNode(entry.node.id, false)"
-                  class="w-full flex items-center gap-2.5 p-2 rounded-xl border border-border/50 bg-background/50 hover:border-primary/40 hover:bg-secondary/40 transition-colors text-left cursor-pointer"
+                  @keydown.enter.prevent="selectNode(entry.node.id, false)"
+                  @keydown.space.prevent="selectNode(entry.node.id, false)"
+                  class="w-full flex items-center gap-2.5 p-2 rounded-xl border border-border/50 bg-background/50 hover:border-primary/40 hover:bg-secondary/40 transition-colors text-left cursor-pointer group focus:outline-none focus:ring-2 focus:ring-primary/40"
                 >
-                  <div class="w-10 h-12 rounded-lg bg-neutral-900/90 border border-border/40 overflow-hidden shrink-0 flex items-center justify-center">
+                  <div class="w-14 h-16 rounded-lg bg-neutral-900/90 border border-border/40 overflow-hidden shrink-0 flex items-center justify-center">
                     <img
                       v-if="entry.photoUrl"
                       :src="entry.photoUrl"
@@ -351,13 +367,24 @@
                       {{ CATEGORY_SHORT_LABELS[entry.node.category] }} · {{ entry.node.color }}
                     </p>
                   </div>
-                  <span
-                    class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-                    :class="entry.score >= 88 ? 'bg-emerald-500/15 text-emerald-500' : entry.score >= 75 ? 'bg-sky-500/15 text-sky-400' : 'bg-secondary text-muted-foreground'"
-                  >
-                    {{ entry.score }}/100
-                  </span>
-                </button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      v-if="entry.photoUrl"
+                      type="button"
+                      @click.stop="zoomedGraphNode = entry.node"
+                      class="w-7 h-7 rounded-lg border border-border/60 bg-secondary/70 hover:bg-secondary text-foreground flex items-center justify-center cursor-pointer"
+                      title="Ver foto grande"
+                    >
+                      <ZoomIn class="w-3.5 h-3.5" />
+                    </button>
+                    <span
+                      class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 tabular-nums"
+                      :class="entry.score >= 88 ? 'bg-emerald-500/15 text-emerald-500' : entry.score >= 75 ? 'bg-sky-500/15 text-sky-400' : 'bg-secondary text-muted-foreground'"
+                    >
+                      {{ entry.score }}/100
+                    </span>
+                  </div>
+                </div>
 
                 <button
                   v-if="filteredNeighbors.length > neighborLimit"
@@ -524,11 +551,66 @@
         </div>
       </div>
     </template>
+
+    <!-- Garment Lightbox Modal -->
+    <div
+      v-if="zoomedGraphNode"
+      @click="zoomedGraphNode = null"
+      class="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 cursor-zoom-out"
+    >
+      <div
+        @click.stop
+        class="relative max-w-2xl w-full rounded-2xl border border-border/60 bg-card overflow-hidden shadow-2xl cursor-default"
+      >
+        <div class="px-4 py-3 border-b border-border/50 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-sm truncate">{{ getDisplayName(zoomedGraphNode) }}</p>
+            <p class="text-xs text-muted-foreground truncate">
+              {{ CATEGORY_LABELS[zoomedGraphNode.category] || zoomedGraphNode.category }} · {{ zoomedGraphNode.color }}
+              <span v-if="zoomedGraphItem?.fit_or_cut"> · {{ zoomedGraphItem.fit_or_cut }}</span>
+            </p>
+          </div>
+          <button type="button" @click="zoomedGraphNode = null" class="p-1.5 rounded-lg hover:bg-secondary cursor-pointer" title="Cerrar">
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="bg-neutral-950/90 p-4 flex items-center justify-center max-h-[72vh]">
+          <img
+            v-if="zoomedGraphPhotoUrl"
+            :src="zoomedGraphPhotoUrl"
+            :alt="getDisplayName(zoomedGraphNode)"
+            class="max-w-full max-h-[70vh] w-auto h-auto object-contain rounded-lg"
+          />
+          <span v-else class="text-xs text-muted-foreground">Sin foto disponible</span>
+        </div>
+
+        <div class="px-4 py-3 border-t border-border/50 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span
+              class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+              :class="getColorimetryBadgeClass(zoomedGraphNode)"
+            >
+              {{ getColorimetryLabel(zoomedGraphNode) }}
+            </span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-secondary text-foreground">
+              Flattery {{ zoomedGraphNode.flatteryScore }}/18
+            </span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-secondary/70 text-muted-foreground">
+              {{ zoomedGraphNode.degree }} conexiones
+            </span>
+          </div>
+          <p v-if="zoomedGraphItem?.distinguishing_details" class="text-xs text-foreground/90">
+            {{ zoomedGraphItem.distinguishing_details }}
+          </p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   AlertTriangle,
   Layers,
@@ -538,6 +620,8 @@ import {
   Sparkles,
   TrendingUp,
   UserCheck,
+  X,
+  ZoomIn,
 } from 'lucide-vue-next';
 import {
   CATEGORY_LABELS,
@@ -624,6 +708,34 @@ const neighborCategory = ref<string>('all');
 const neighborLimit = ref(12);
 const colorMode = ref<'colorimetry' | 'category'>('colorimetry');
 const minScore = ref(65);
+const zoomedGraphNode = ref<WardrobeGraphNode | null>(null);
+
+const zoomedGraphItem = computed(() =>
+  zoomedGraphNode.value ? itemsById.value.get(zoomedGraphNode.value.id) || null : null,
+);
+
+const zoomedGraphPhotoUrl = computed(() => {
+  if (!zoomedGraphItem.value) return null;
+  return props.getPhotoUrl('garment', zoomedGraphItem.value.photoFile || null);
+});
+
+function onGraphKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && zoomedGraphNode.value) {
+    zoomedGraphNode.value = null;
+  }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onGraphKeydown);
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onGraphKeydown);
+  }
+});
 
 watch(
   () => props.graph,
